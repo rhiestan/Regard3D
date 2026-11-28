@@ -2470,14 +2470,18 @@ Regard3DSurfaceDialogBase::Regard3DSurfaceDialogBase( wxWindow* parent, wxWindow
 	wxBoxSizer* bSizer49;
 	bSizer49 = new wxBoxSizer( wxVERTICAL );
 
+	pSurfaceScrolledWindow_ = new wxScrolledWindow( pSurfacePanel_, ID_SURFACESCROLLEDWINDOW, wxDefaultPosition, wxDefaultSize, wxVSCROLL );
+	pSurfaceScrolledWindow_->SetScrollRate( 0, 10 );
+	wxBoxSizer* bSizerSurfaceContent;
+	bSizerSurfaceContent = new wxBoxSizer( wxVERTICAL );
+
 	wxString pSurfaceGenerationMethodRadioBox_Choices[] = { wxT("Poisson surface reconstruction"), wxT("Floating scale surface reconstruction"), wxT("OpenMVS mesh reconstruction") };
 	int pSurfaceGenerationMethodRadioBox_NChoices = sizeof( pSurfaceGenerationMethodRadioBox_Choices ) / sizeof( wxString );
-	pSurfaceGenerationMethodRadioBox_ = new wxRadioBox( pSurfacePanel_, ID_SURFACEGENERATIONMETHODRADIOBOX, wxT("Surface generation method"), wxDefaultPosition, wxDefaultSize, pSurfaceGenerationMethodRadioBox_NChoices, pSurfaceGenerationMethodRadioBox_Choices, 1, wxRA_SPECIFY_COLS );
+	pSurfaceGenerationMethodRadioBox_ = new wxRadioBox( pSurfaceScrolledWindow_, ID_SURFACEGENERATIONMETHODRADIOBOX, wxT("Surface generation method"), wxDefaultPosition, wxDefaultSize, pSurfaceGenerationMethodRadioBox_NChoices, pSurfaceGenerationMethodRadioBox_Choices, 3, wxRA_SPECIFY_COLS );
 	pSurfaceGenerationMethodRadioBox_->SetSelection( 0 );
-	bSizer49->Add( pSurfaceGenerationMethodRadioBox_, 0, wxALL, 3 );
+	bSizerSurfaceContent->Add( pSurfaceGenerationMethodRadioBox_, 0, wxALL, 3 );
 
-	wxStaticBoxSizer* pPoissonParamsBoxSizer_;
-	pPoissonParamsBoxSizer_ = new wxStaticBoxSizer( new wxStaticBox( pSurfacePanel_, ID_POISSONPARAMSBOXSIZER, wxT("Poisson surface reconstruction parameters") ), wxVERTICAL );
+	pPoissonParamsBoxSizer_ = new wxStaticBoxSizer( new wxStaticBox( pSurfaceScrolledWindow_, ID_POISSONPARAMSBOXSIZER, wxT("Poisson surface reconstruction parameters") ), wxVERTICAL );
 
 	wxFlexGridSizer* fgSizer11;
 	fgSizer11 = new wxFlexGridSizer( 4, 3, 0, 0 );
@@ -2531,9 +2535,9 @@ Regard3DSurfaceDialogBase::Regard3DSurfaceDialogBase( wxWindow* parent, wxWindow
 	pPoissonParamsBoxSizer_->Add( fgSizer11, 0, wxEXPAND, 5 );
 
 
-	bSizer49->Add( pPoissonParamsBoxSizer_, 0, wxALL|wxEXPAND, 3 );
+	bSizerSurfaceContent->Add( pPoissonParamsBoxSizer_, 0, wxALL|wxEXPAND, 3 );
 
-	pFSSRParamsBoxSizer_ = new wxStaticBoxSizer( new wxStaticBox( pSurfacePanel_, ID_FSSRPARAMSBOXSIZER, wxT("Floating scale surface reconstruction parameters") ), wxVERTICAL );
+	pFSSRParamsBoxSizer_ = new wxStaticBoxSizer( new wxStaticBox( pSurfaceScrolledWindow_, ID_FSSRPARAMSBOXSIZER, wxT("Floating scale surface reconstruction parameters") ), wxVERTICAL );
 
 	wxFlexGridSizer* fgSizer15;
 	fgSizer15 = new wxFlexGridSizer( 4, 3, 0, 0 );
@@ -2587,9 +2591,9 @@ Regard3DSurfaceDialogBase::Regard3DSurfaceDialogBase( wxWindow* parent, wxWindow
 	pFSSRParamsBoxSizer_->Add( fgSizer15, 1, wxEXPAND, 3 );
 
 
-	bSizer49->Add( pFSSRParamsBoxSizer_, 0, wxALL|wxEXPAND, 3 );
+	bSizerSurfaceContent->Add( pFSSRParamsBoxSizer_, 0, wxALL|wxEXPAND, 3 );
 
-	pOpenMVSParamsBoxSizer_ = new wxStaticBoxSizer( new wxStaticBox( pSurfacePanel_, ID_FSSRPARAMSBOXSIZER, wxT("OpenMVS mesh reconstruction parameters") ), wxVERTICAL );
+	pOpenMVSParamsBoxSizer_ = new wxStaticBoxSizer( new wxStaticBox( pSurfaceScrolledWindow_, ID_OPENMVSPARAMSBOXSIZER, wxT("OpenMVS mesh reconstruction parameters") ), wxVERTICAL );
 
 	wxFlexGridSizer* fgSizerOpenMVSSurface;
 	fgSizerOpenMVSSurface = new wxFlexGridSizer( 3, 3, 0, 0 );
@@ -2637,15 +2641,15 @@ Regard3DSurfaceDialogBase::Regard3DSurfaceDialogBase( wxWindow* parent, wxWindow
 	pOpenMVSParamsBoxSizer_->Add( fgSizerOpenMVSSurface, 1, wxEXPAND, 3 );
 
 
-	bSizer49->Add( pOpenMVSParamsBoxSizer_, 0, wxALL|wxEXPAND, 3 );
+	bSizerSurfaceContent->Add( pOpenMVSParamsBoxSizer_, 0, wxALL|wxEXPAND, 3 );
 
 	wxString pColorizationMethodRadioBox_Choices[] = { wxT("Colored vertices"), wxT("Textures") };
 	int pColorizationMethodRadioBox_NChoices = sizeof( pColorizationMethodRadioBox_Choices ) / sizeof( wxString );
-	pColorizationMethodRadioBox_ = new wxRadioBox( pSurfacePanel_, ID_PCOLORIZATIONMETHODRADIOBOX_, wxT("Colorization method"), wxDefaultPosition, wxDefaultSize, pColorizationMethodRadioBox_NChoices, pColorizationMethodRadioBox_Choices, 1, wxRA_SPECIFY_COLS );
+	pColorizationMethodRadioBox_ = new wxRadioBox( pSurfaceScrolledWindow_, ID_PCOLORIZATIONMETHODRADIOBOX_, wxT("Colorization method"), wxDefaultPosition, wxDefaultSize, pColorizationMethodRadioBox_NChoices, pColorizationMethodRadioBox_Choices, 2, wxRA_SPECIFY_COLS );
 	pColorizationMethodRadioBox_->SetSelection( 0 );
-	bSizer49->Add( pColorizationMethodRadioBox_, 0, wxALL, 5 );
+	bSizerSurfaceContent->Add( pColorizationMethodRadioBox_, 0, wxALL, 5 );
 
-	pColVertParamsBoxSizer_ = new wxStaticBoxSizer( new wxStaticBox( pSurfacePanel_, ID_COLVERTPARAMSBOXSIZER, wxT("Parameters for colorizing vertices") ), wxVERTICAL );
+	pColVertParamsBoxSizer_ = new wxStaticBoxSizer( new wxStaticBox( pSurfaceScrolledWindow_, ID_COLVERTPARAMSBOXSIZER, wxT("Parameters for colorizing vertices") ), wxVERTICAL );
 
 	wxBoxSizer* bSizer491;
 	bSizer491 = new wxBoxSizer( wxHORIZONTAL );
@@ -2666,9 +2670,9 @@ Regard3DSurfaceDialogBase::Regard3DSurfaceDialogBase( wxWindow* parent, wxWindow
 	pColVertParamsBoxSizer_->Add( bSizer491, 0, wxEXPAND, 5 );
 
 
-	bSizer49->Add( pColVertParamsBoxSizer_, 0, wxALL|wxEXPAND, 3 );
+	bSizerSurfaceContent->Add( pColVertParamsBoxSizer_, 0, wxALL|wxEXPAND, 3 );
 
-	pTexturizationParamsBoxSizer_ = new wxStaticBoxSizer( new wxStaticBox( pSurfacePanel_, ID_TEXTURIZATIONPARAMSBOXSIZER, wxT("Texturization parameters") ), wxVERTICAL );
+	pTexturizationParamsBoxSizer_ = new wxStaticBoxSizer( new wxStaticBox( pSurfaceScrolledWindow_, ID_TEXTURIZATIONPARAMSBOXSIZER, wxT("Texturization parameters") ), wxVERTICAL );
 
 	wxFlexGridSizer* fgSizer12;
 	fgSizer12 = new wxFlexGridSizer( 4, 2, 0, 0 );
@@ -2714,10 +2718,13 @@ Regard3DSurfaceDialogBase::Regard3DSurfaceDialogBase( wxWindow* parent, wxWindow
 	pTexturizationParamsBoxSizer_->Add( fgSizer12, 0, wxEXPAND, 5 );
 
 
-	bSizer49->Add( pTexturizationParamsBoxSizer_, 0, wxALL|wxEXPAND, 3 );
+	bSizerSurfaceContent->Add( pTexturizationParamsBoxSizer_, 0, wxALL|wxEXPAND, 3 );
 
 
-	bSizer49->Add( 0, 0, 1, wxEXPAND, 5 );
+	pSurfaceScrolledWindow_->SetSizer( bSizerSurfaceContent );
+	pSurfaceScrolledWindow_->Layout();
+	bSizerSurfaceContent->Fit( pSurfaceScrolledWindow_ );
+	bSizer49->Add( pSurfaceScrolledWindow_, 1, wxEXPAND, 0 );
 
 	m_sdbSizer7 = new wxStdDialogButtonSizer();
 	m_sdbSizer7OK = new wxButton( pSurfacePanel_, wxID_OK );

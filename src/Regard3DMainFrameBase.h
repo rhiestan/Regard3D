@@ -1230,6 +1230,7 @@ class Regard3DSurfaceDialogBase : public wxDialog
 		{
 			ID_REGARD3DSURFACEDIALOG = 1000,
 			ID_SURFACEPANEL,
+			ID_SURFACESCROLLEDWINDOW,
 			ID_SURFACEGENERATIONMETHODRADIOBOX,
 			ID_POISSONPARAMSBOXSIZER,
 			ID_POISSONDEPTHTEXTCTRL,
@@ -1249,6 +1250,7 @@ class Regard3DSurfaceDialogBase : public wxDialog
 			ID_FSSRCONFIDENCETHRESHOLDSLIDER,
 			ID_FSSRMINCOMPONENTSIZETEXTCTRL,
 			ID_FSSRMINCOMPONENTSIZESLIDER,
+			ID_OPENMVSPARAMSBOXSIZER,
 			ID_OPENMVSMINPOINTDISTANCETEXTCTRL,
 			ID_OPENMVSMINPOINTDISTANCESLIDER,
 			ID_OPENMVSSMOOTHITERATIONSTEXTCTRL,
@@ -1266,7 +1268,9 @@ class Regard3DSurfaceDialogBase : public wxDialog
 		};
 
 		wxPanel* pSurfacePanel_;
+		wxScrolledWindow* pSurfaceScrolledWindow_;
 		wxRadioBox* pSurfaceGenerationMethodRadioBox_;
+		wxStaticBoxSizer* pPoissonParamsBoxSizer_;
 		wxStaticText* m_staticText39;
 		wxTextCtrl* pPoissonDepthTextCtrl_;
 		wxSlider* pPoissonDepthSlider_;

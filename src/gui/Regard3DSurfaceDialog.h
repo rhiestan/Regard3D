@@ -51,6 +51,7 @@ protected:
 
 	void enableSurfaceGenWidgets();
 	void enableColorizationWidgets();
+	void fitToDisplay(bool center);
 	void updatePoissonDepthText();
 	void updateSamplesPerNodeText();
 	void updatePoissonPointWeightText();

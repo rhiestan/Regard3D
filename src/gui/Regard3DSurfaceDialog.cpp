@@ -21,6 +21,10 @@
 #include "Regard3DSurfaceDialog.h"
 #include "R3DExternalPrograms.h"
 
+#include <wx/display.h>
+
+#include <algorithm>
+
 
 Regard3DSurfaceDialog::Regard3DSurfaceDialog(wxWindow *pParent)
 	: Regard3DSurfaceDialogBase(pParent),
@@ -145,8 +149,7 @@ void Regard3DSurfaceDialog::OnInitDialog( wxInitDialogEvent& event )
 	updateOpenMVSMinPointDistanceText();
 	updateOpenMVSSmoothIterationsText();
 
-	Fit();
-	CenterOnParent();
+	fitToDisplay(true);
 }
 
 void Regard3DSurfaceDialog::OnSurfaceGenerationMethodRadioBox( wxCommandEvent& event )
@@ -318,6 +321,63 @@ void Regard3DSurfaceDialog::enableColorizationWidgets()
 	pTextGeomVisTestCheckBox_->Enable(!isColVert && !isOpenMVS);
 	pTextGlobalSeamLevCheckBox_->Enable(!isColVert);
 	pTextLocalSeamLevCheckBox_->Enable(!isColVert);
+
+	// Only the parameters of the selected methods are shown, all of them
+	// make the dialog too tall for some screens
+	const int surfaceMethod = pSurfaceGenerationMethodRadioBox_->GetSelection();
+	wxSizer *pContentSizer = pSurfaceScrolledWindow_->GetSizer();
+	pContentSizer->Show(pPoissonParamsBoxSizer_, surfaceMethod == 0);
+	pContentSizer->Show(pFSSRParamsBoxSizer_, surfaceMethod == 1);
+	pContentSizer->Show(pOpenMVSParamsBoxSizer_, surfaceMethod == 2);
+	pContentSizer->Show(pColVertParamsBoxSizer_, isColVert);
+	pContentSizer->Show(pTexturizationParamsBoxSizer_, !isColVert);
+	if(IsShown())
+		fitToDisplay(false);
+}
+
+/**
+ * Size the dialog to the shown parameters, but not taller than the screen:
+ * if they don't fit, the part above the OK/Cancel buttons scrolls.
+ */
+void Regard3DSurfaceDialog::fitToDisplay(bool center)
+{
+	const int displayIndex = wxDisplay::GetFromWindow(this);
+	const wxRect area = wxDisplay(displayIndex != wxNOT_FOUND ? displayIndex : 0).GetClientArea();
+
+	// A scrolled window's best size ignores its content in the scrolling
+	// direction, so its minimum size says how tall it should be. The sizer
+	// is asked directly: ComputeFittingWindowSize() would already cut the
+	// size down to the screen, without the scroll bar
+	const wxSize contentSize = pSurfaceScrolledWindow_->GetSizer()->GetMinSize();
+	pSurfaceScrolledWindow_->SetMinSize(contentSize);
+	pSurfaceScrolledWindow_->InvalidateBestSize();
+	wxSize size = ClientToWindowSize(GetSizer()->GetMinSize());
+	const int excess = size.GetHeight() - area.GetHeight();
+	if(excess > 0)
+	{
+		const int scrollBarWidth = wxSystemSettings::GetMetric(wxSYS_VSCROLL_X, this);
+		pSurfaceScrolledWindow_->SetMinSize(wxSize(contentSize.GetWidth() + scrollBarWidth,
+			std::max(contentSize.GetHeight() - excess, 100)));
+		pSurfaceScrolledWindow_->InvalidateBestSize();
+		size = ClientToWindowSize(GetSizer()->GetMinSize());
+	}
+	size.SetWidth(std::max(size.GetWidth(), GetMinWidth()));
+	SetSize(size);
+	Layout();
+	pSurfaceScrolledWindow_->FitInside();
+
+	if(center)
+		CenterOnParent();
+	// Growing keeps the top left corner, which can push the bottom off the screen
+	wxRect rect = GetRect();
+	if(rect.GetBottom() > area.GetBottom())
+		rect.SetY(area.GetBottom() - rect.GetHeight() + 1);
+	if(rect.GetRight() > area.GetRight())
+		rect.SetX(area.GetRight() - rect.GetWidth() + 1);
+	rect.SetX(std::max(rect.GetX(), area.GetX()));
+	rect.SetY(std::max(rect.GetY(), area.GetY()));
+	if(rect.GetPosition() != GetPosition())
+		Move(rect.GetPosition());
 }
 
 void Regard3DSurfaceDialog::updatePoissonDepthText()

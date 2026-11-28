@@ -96,6 +96,7 @@ void Regard3DDensificationDialog::getResults(R3DProject::Densification *pDensifi
 
 	pDensification->r3dmvsPreset_ = pR3DMVSPresetChoice_->GetSelection();
 	pDensification->r3dmvsOutlierFilter_ = pR3DMVSOutlierFilterChoice_->GetSelection();
+	pDensification->r3dmvsFloatingNoise_ = pR3DMVSFloatingNoiseChoice_->GetSelection();
 	pDensification->r3dmvsPointDensity_ = pR3DMVSPointDensityChoice_->GetSelection();
 }
 
@@ -185,6 +186,11 @@ void Regard3DDensificationDialog::OnR3DMVSPresetChoice( wxCommandEvent& event )
 }
 
 void Regard3DDensificationDialog::OnR3DMVSOutlierFilterChoice( wxCommandEvent& event )
+{
+	updateR3DMVSInfoText();
+}
+
+void Regard3DDensificationDialog::OnR3DMVSFloatingNoiseChoice( wxCommandEvent& event )
 {
 	updateR3DMVSInfoText();
 }
@@ -296,6 +302,15 @@ void Regard3DDensificationDialog::updateR3DMVSInfoText()
 			wxT("A much sparser cloud (about a third of the points) with clean silhouettes. With few photos ")
 			wxT("(around 15 to 25) it leaves more holes.")
 	};
+	static const wxChar *floatingNoiseTexts[] = {
+		wxT(""),
+		wxT(" Moderate floating noise filter: points on plain, textureless surfaces are kept only if more ")
+			wxT("than their own image pair confirms them. Removes floating noise around the object in ")
+			wxT("small or dim captures, but leaves more holes on plain surfaces such as walls and floors. ")
+			wxT("Not recommended for large scenes."),
+		wxT(" Strong floating noise filter: as Moderate, removes more of the floating noise, ")
+			wxT("at the cost of even more holes on plain surfaces. Not recommended for large scenes.")
+	};
 	static const wxChar *densityTexts[] = {
 		wxT(""),
 		wxT(" Reduced density: 2.5 to 4 times fewer points, well suited for meshing.")
@@ -307,6 +322,9 @@ void Regard3DDensificationDialog::updateR3DMVSInfoText()
 	int outlierFilter = pR3DMVSOutlierFilterChoice_->GetSelection();
 	if(outlierFilter < 0 || outlierFilter > 2)
 		outlierFilter = 0;
+	int floatingNoise = pR3DMVSFloatingNoiseChoice_->GetSelection();
+	if(floatingNoise < 0 || floatingNoise > 2)
+		floatingNoise = 0;
 	int density = pR3DMVSPointDensityChoice_->GetSelection();
 	if(density < 0 || density > 1)
 		density = 0;
@@ -316,6 +334,7 @@ void Regard3DDensificationDialog::updateR3DMVSInfoText()
 	text += outlierTexts[outlierFilter];
 	if(quality == 0)
 		text += wxT(" (Fast has no refinement step, so unconfirmed depths are kept.)");
+	text += floatingNoiseTexts[floatingNoise];
 	text += densityTexts[density];
 
 	pR3DMVSInfoText_->SetLabel(text);

@@ -1931,6 +1931,7 @@ BEGIN_EVENT_TABLE( Regard3DDensificationDialogBase, wxDialog )
 	EVT_INIT_DIALOG( Regard3DDensificationDialogBase::_wxFB_OnInitDialog )
 	EVT_CHOICE( ID_R3DMVSPRESETCHOICE, Regard3DDensificationDialogBase::_wxFB_OnR3DMVSPresetChoice )
 	EVT_CHOICE( ID_R3DMVSOUTLIERFILTERCHOICE, Regard3DDensificationDialogBase::_wxFB_OnR3DMVSOutlierFilterChoice )
+	EVT_CHOICE( ID_R3DMVSFLOATINGNOISECHOICE, Regard3DDensificationDialogBase::_wxFB_OnR3DMVSFloatingNoiseChoice )
 	EVT_CHOICE( ID_R3DMVSPOINTDENSITYCHOICE, Regard3DDensificationDialogBase::_wxFB_OnR3DMVSPointDensityChoice )
 	EVT_CHECKBOX( ID_USECMVSCHECKBOX, Regard3DDensificationDialogBase::_wxFB_OnUseCMVSCheckBox )
 	EVT_COMMAND_SCROLL( ID_PMVSLEVELSLIDER, Regard3DDensificationDialogBase::_wxFB_OnPMVSLevelSliderScroll )
@@ -1971,7 +1972,7 @@ Regard3DDensificationDialogBase::Regard3DDensificationDialogBase( wxWindow* pare
 	sbSizerR3DMVS = new wxStaticBoxSizer( new wxStaticBox( pR3DMVSReconParamsPanel_, wxID_ANY, wxT("Parameters for R3DMVS dense reconstruction") ), wxVERTICAL );
 
 	wxFlexGridSizer* fgSizerR3DMVS;
-	fgSizerR3DMVS = new wxFlexGridSizer( 3, 2, 0, 0 );
+	fgSizerR3DMVS = new wxFlexGridSizer( 4, 2, 0, 0 );
 	fgSizerR3DMVS->AddGrowableCol( 1 );
 	fgSizerR3DMVS->SetFlexibleDirection( wxHORIZONTAL );
 	fgSizerR3DMVS->SetNonFlexibleGrowMode( wxFLEX_GROWMODE_SPECIFIED );
@@ -1999,6 +2000,18 @@ Regard3DDensificationDialogBase::Regard3DDensificationDialogBase( wxWindow* pare
 	pR3DMVSOutlierFilterChoice_->SetToolTip( wxT("Standard: removes unconfirmed depths and halos (the r3dmvs defaults). Strong: also removes small, mostly textureless depth segments such as sky and dark background (--weak-segment 0.001). Strongest: in addition, keeps only points seen by at least two views (--min-sources 2); a much sparser cloud (about a third of the points) with clean silhouettes.") );
 
 	fgSizerR3DMVS->Add( pR3DMVSOutlierFilterChoice_, 0, wxALIGN_CENTER_VERTICAL|wxALL, 3 );
+
+	m_staticTextR3DMVS4 = new wxStaticText( sbSizerR3DMVS->GetStaticBox(), wxID_ANY, wxT("Floating noise filter:"), wxDefaultPosition, wxDefaultSize, 0 );
+	m_staticTextR3DMVS4->Wrap( -1 );
+	fgSizerR3DMVS->Add( m_staticTextR3DMVS4, 0, wxALIGN_CENTER_VERTICAL|wxALL, 3 );
+
+	wxString pR3DMVSFloatingNoiseChoice_Choices[] = { wxT("Off"), wxT("Moderate"), wxT("Strong") };
+	int pR3DMVSFloatingNoiseChoice_NChoices = sizeof( pR3DMVSFloatingNoiseChoice_Choices ) / sizeof( wxString );
+	pR3DMVSFloatingNoiseChoice_ = new wxChoice( sbSizerR3DMVS->GetStaticBox(), ID_R3DMVSFLOATINGNOISECHOICE, wxDefaultPosition, wxDefaultSize, pR3DMVSFloatingNoiseChoice_NChoices, pR3DMVSFloatingNoiseChoice_Choices, 0 );
+	pR3DMVSFloatingNoiseChoice_->SetSelection( 0 );
+	pR3DMVSFloatingNoiseChoice_->SetToolTip( wxT("Removes floating noise around the object in small or dim captures: points on plain, textureless surfaces are kept only if more than their own image pair confirms them (--independent-texture 8 or 16). Leaves more holes on plain surfaces such as walls and floors. Not recommended for large scenes.") );
+
+	fgSizerR3DMVS->Add( pR3DMVSFloatingNoiseChoice_, 0, wxALIGN_CENTER_VERTICAL|wxALL, 3 );
 
 	m_staticTextR3DMVS3 = new wxStaticText( sbSizerR3DMVS->GetStaticBox(), wxID_ANY, wxT("Point density:"), wxDefaultPosition, wxDefaultSize, 0 );
 	m_staticTextR3DMVS3->Wrap( -1 );

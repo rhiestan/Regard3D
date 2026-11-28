@@ -350,6 +350,9 @@ public:
 		int r3dmvsPreset_;
 		// 0 standard, 1 strong (--weak-segment 0.001), 2 strongest (+ --min-sources 2)
 		int r3dmvsOutlierFilter_;
+		// Floating noise filter (R3DMVS D58): 0 off, 1 moderate
+		// (--independent-texture 8), 2 strong (--independent-texture 16)
+		int r3dmvsFloatingNoise_;
 		// 0 full (--voxel-factor 1), 1 reduced (--voxel-factor 2)
 		int r3dmvsPointDensity_;
 		wxString finalDenseModelName_;

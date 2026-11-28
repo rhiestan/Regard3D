@@ -16830,7 +16830,7 @@
                                                                 <property name="name">fgSizerR3DMVS</property>
                                                                 <property name="non_flexible_grow_mode">wxFLEX_GROWMODE_SPECIFIED</property>
                                                                 <property name="permission">none</property>
-                                                                <property name="rows">3</property>
+                                                                <property name="rows">4</property>
                                                                 <property name="vgap">0</property>
                                                                 <object class="sizeritem" expanded="1">
                                                                     <property name="border">3</property>
@@ -16884,6 +16884,33 @@
                                                                         <property name="selection">0</property>
                                                                         <property name="tooltip">Standard: removes unconfirmed depths and halos (the r3dmvs defaults). Strong: also removes small, mostly textureless depth segments such as sky and dark background (--weak-segment 0.001). Strongest: in addition, keeps only points seen by at least two views (--min-sources 2); a much sparser cloud (about a third of the points) with clean silhouettes.</property>
                                                                         <event name="OnChoice">OnR3DMVSOutlierFilterChoice</event>
+                                                                    </object>
+                                                                </object>
+                                                                <object class="sizeritem" expanded="1">
+                                                                    <property name="border">3</property>
+                                                                    <property name="flag">wxALIGN_CENTER_VERTICAL|wxALL</property>
+                                                                    <property name="proportion">0</property>
+                                                                    <object class="wxStaticText" expanded="1">
+                                                                        <property name="id">wxID_ANY</property>
+                                                                        <property name="label">Floating noise filter:</property>
+                                                                        <property name="markup">0</property>
+                                                                        <property name="name">m_staticTextR3DMVS4</property>
+                                                                        <property name="permission">protected</property>
+                                                                        <property name="wrap">-1</property>
+                                                                    </object>
+                                                                </object>
+                                                                <object class="sizeritem" expanded="1">
+                                                                    <property name="border">3</property>
+                                                                    <property name="flag">wxALIGN_CENTER_VERTICAL|wxALL</property>
+                                                                    <property name="proportion">0</property>
+                                                                    <object class="wxChoice" expanded="1">
+                                                                        <property name="choices">&quot;Off&quot; &quot;Moderate&quot; &quot;Strong&quot;</property>
+                                                                        <property name="id">ID_R3DMVSFLOATINGNOISECHOICE</property>
+                                                                        <property name="name">pR3DMVSFloatingNoiseChoice_</property>
+                                                                        <property name="permission">protected</property>
+                                                                        <property name="selection">0</property>
+                                                                        <property name="tooltip">Removes floating noise around the object in small or dim captures: points on plain, textureless surfaces are kept only if more than their own image pair confirms them (--independent-texture 8 or 16). Leaves more holes on plain surfaces such as walls and floors. Not recommended for large scenes.</property>
+                                                                        <event name="OnChoice">OnR3DMVSFloatingNoiseChoice</event>
                                                                     </object>
                                                                 </object>
                                                                 <object class="sizeritem" expanded="1">

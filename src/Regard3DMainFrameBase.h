@@ -998,6 +998,7 @@ class Regard3DDensificationDialogBase : public wxDialog
 		void _wxFB_OnInitDialog( wxInitDialogEvent& event ){ OnInitDialog( event ); }
 		void _wxFB_OnR3DMVSPresetChoice( wxCommandEvent& event ){ OnR3DMVSPresetChoice( event ); }
 		void _wxFB_OnR3DMVSOutlierFilterChoice( wxCommandEvent& event ){ OnR3DMVSOutlierFilterChoice( event ); }
+		void _wxFB_OnR3DMVSFloatingNoiseChoice( wxCommandEvent& event ){ OnR3DMVSFloatingNoiseChoice( event ); }
 		void _wxFB_OnR3DMVSPointDensityChoice( wxCommandEvent& event ){ OnR3DMVSPointDensityChoice( event ); }
 		void _wxFB_OnUseCMVSCheckBox( wxCommandEvent& event ){ OnUseCMVSCheckBox( event ); }
 		void _wxFB_OnPMVSLevelSliderScroll( wxScrollEvent& event ){ OnPMVSLevelSliderScroll( event ); }
@@ -1028,6 +1029,7 @@ class Regard3DDensificationDialogBase : public wxDialog
 			ID_R3DMVSRECONPARAMSPANEL,
 			ID_R3DMVSPRESETCHOICE,
 			ID_R3DMVSOUTLIERFILTERCHOICE,
+			ID_R3DMVSFLOATINGNOISECHOICE,
 			ID_R3DMVSPOINTDENSITYCHOICE,
 			ID_PMVSPARAMSPANEL,
 			ID_PMVSPARAMSBOXSIZER,
@@ -1085,6 +1087,8 @@ class Regard3DDensificationDialogBase : public wxDialog
 		wxChoice* pR3DMVSPresetChoice_;
 		wxStaticText* m_staticTextR3DMVS2;
 		wxChoice* pR3DMVSOutlierFilterChoice_;
+		wxStaticText* m_staticTextR3DMVS4;
+		wxChoice* pR3DMVSFloatingNoiseChoice_;
 		wxStaticText* m_staticTextR3DMVS3;
 		wxChoice* pR3DMVSPointDensityChoice_;
 		wxStaticText* pR3DMVSInfoText_;
@@ -1166,6 +1170,7 @@ class Regard3DDensificationDialogBase : public wxDialog
 		virtual void OnInitDialog( wxInitDialogEvent& event ) = 0;
 		virtual void OnR3DMVSPresetChoice( wxCommandEvent& event ) = 0;
 		virtual void OnR3DMVSOutlierFilterChoice( wxCommandEvent& event ) = 0;
+		virtual void OnR3DMVSFloatingNoiseChoice( wxCommandEvent& event ) = 0;
 		virtual void OnR3DMVSPointDensityChoice( wxCommandEvent& event ) = 0;
 		virtual void OnUseCMVSCheckBox( wxCommandEvent& event ) = 0;
 		virtual void OnPMVSLevelSliderScroll( wxScrollEvent& event ) = 0;

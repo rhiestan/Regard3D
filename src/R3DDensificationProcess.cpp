@@ -477,6 +477,11 @@ bool R3DDensificationProcess::runDensificationProcess(R3DProject::Densification*
          outlierArgs += wxT(" --weak-segment 0.001");
       if (pDensification->r3dmvsOutlierFilter_ >= 2)
          outlierArgs += wxT(" --min-sources 2");
+      // The floating noise filter (D58) is independent of the levels above
+      if (pDensification->r3dmvsFloatingNoise_ == 1)
+         outlierArgs += wxT(" --independent-texture 8");
+      else if (pDensification->r3dmvsFloatingNoise_ == 2)
+         outlierArgs += wxT(" --independent-texture 16");
 
       const wxString densityArg(pDensification->r3dmvsPointDensity_ == 1
          ? wxT(" --voxel-factor 2") : wxT(""));

@@ -308,8 +308,12 @@ can be tried out inside Regard3D. See *Direction of travel* below.
 (densification type `DTR3DMVS`). The dialog offers Quality (`--preset`), Outlier filter
 (Standard = r3dmvs's defaults, which already remove unconfirmed depths and halos / Strong =
 `--weak-segment 0.001` / Strongest = also `--min-sources 2`; R3DMVS decisions D51/D52, needs
-R3DMVS f89e44c or later) and Point density (Full / Reduced = `--voxel-factor 2`), stored in
-`r3dmvsPreset_`, `r3dmvsOutlierFilter_` and `r3dmvsPointDensity_`. Pass every r3dmvs option at
+R3DMVS f89e44c or later), Floating noise filter (Off / Moderate = `--independent-texture 8` /
+Strong = `--independent-texture 16`; R3DMVS decision D58, needs R3DMVS d5c5019 / v0.1.1 or
+later; separate from the outlier levels because it trades completeness on plain surfaces, not
+density) and Point density (Full / Reduced = `--voxel-factor 2`), stored in `r3dmvsPreset_`,
+`r3dmvsOutlierFilter_`, `r3dmvsFloatingNoise_` (Densification version 7) and
+`r3dmvsPointDensity_`. Pass every r3dmvs option at
 most once: CLI11 rejects repeated single-value options. It reads only COLMAP sparse models
 (R3DMVS decision D57): an OpenMVG triangulation is first exported with
 `openMVG_main_openMVG2Colmap -f bin` into the densification's `colmap_sparse/` (needs an

@@ -2600,10 +2600,13 @@ void Regard3DMainFrame::updateProjectDetails()
 					static const wxChar *presetNames[] = { wxT("Fast"), wxT("Normal"), wxT("High"), wxT("Ultra") };
 					static const wxChar *filterNames[] = { wxT("Standard"), wxT("Strong"), wxT("Strongest") };
 					const int preset = pDensification->r3dmvsPreset_;
+					static const wxChar *floatingNoiseNames[] = { wxT("Off"), wxT("Moderate"), wxT("Strong") };
 					const int filter = pDensification->r3dmvsOutlierFilter_;
-					params.Printf(wxT("Quality: %s Outlier filter: %s Point density: %s"),
+					const int floatingNoise = pDensification->r3dmvsFloatingNoise_;
+					params.Printf(wxT("Quality: %s Outlier filter: %s Floating noise filter: %s Point density: %s"),
 						(preset >= 0 && preset <= 3) ? presetNames[preset] : wxT("Unknown"),
 						(filter >= 0 && filter <= 2) ? filterNames[filter] : wxT("Unknown"),
+						(floatingNoise >= 0 && floatingNoise <= 2) ? floatingNoiseNames[floatingNoise] : wxT("Unknown"),
 						(pDensification->r3dmvsPointDensity_ == 1) ? wxT("Reduced") : wxT("Full"));
 				}
 				runningTime = pDensification->runningTime_;

@@ -9,7 +9,9 @@
 #cmakedefine CPUID_WINDOWS 1
 
 
-#if defined(__arm__) || defined(__thumb__) || defined(_ARM) || defined(_M_ARM) || defined(_M_ARMT)
+/* Regard3D: also 64-bit ARM (Apple silicon), which gets init_unknown.hpp */
+#if defined(__arm__) || defined(__thumb__) || defined(_ARM) || defined(_M_ARM) || defined(_M_ARMT) \
+	|| defined(__aarch64__) || defined(_M_ARM64)
 	#define CPUID_ARM
 #elif defined(__x86_64__) || defined(_M_X64) || defined(__i386__) || defined(_M_IX86)
 	#define CPUID_X86

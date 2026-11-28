@@ -48,6 +48,9 @@
 #if defined(_M_X64) || defined(_M_AMD64) || defined(__amd64__) || defined(__amd64) || defined(__x86_64__) || defined(__x86_64)
 #define REGARD3D_ARCHITECTURE_X64
 #define REGARD3D_ARCHITECTURE_STRING "x64"
+#elif defined(_M_ARM64) || defined(__aarch64__) || defined(__arm64__)
+#define REGARD3D_ARCHITECTURE_ARM64
+#define REGARD3D_ARCHITECTURE_STRING "arm64"
 #elif defined(_M_ARM) || defined(__arm__) || defined(_ARM)
 #define REGARD3D_ARCHITECTURE_ARM
 #define REGARD3D_ARCHITECTURE_STRING "ARM"

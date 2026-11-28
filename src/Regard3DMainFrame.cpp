@@ -3056,9 +3056,16 @@ void Regard3DMainFrame::createDensePointcloud(R3DProject::Triangulation *pTriang
 
 		dlg.getResults(pDensification);
 
+		// POPCNT is an x86 instruction; elsewhere (Apple silicon) SMVS is a
+		// native build that does not need it
+#if defined(__x86_64__) || defined(_M_X64) || defined(__i386__) || defined(_M_IX86)
 		cpuid::cpuinfo cpuinfo;
+		const bool hasPopcnt = cpuinfo.has_popcnt();
+#else
+		const bool hasPopcnt = true;
+#endif
 		if(pDensification->densificationType_ == R3DProject::R3DDensificationType::DTSMVS
-			&& !cpuinfo.has_popcnt())
+			&& !hasPopcnt)
 		{
 			wxMessageBox(wxT("Your CPU does not support the POPCNT instruction which is required by SMVS!"),
 				wxT("Regard3D error"), wxOK | wxICON_ERROR);

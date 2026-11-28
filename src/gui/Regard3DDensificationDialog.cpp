@@ -308,8 +308,9 @@ void Regard3DDensificationDialog::updateR3DMVSInfoText()
 			wxT("than their own image pair confirms them. Removes floating noise around the object in ")
 			wxT("small or dim captures, but leaves more holes on plain surfaces such as walls and floors. ")
 			wxT("Not recommended for large scenes."),
-		wxT(" Strong floating noise filter: as Moderate, removes more of the floating noise, ")
-			wxT("at the cost of even more holes on plain surfaces. Not recommended for large scenes.")
+		wxT(" Strong floating noise filter: as Moderate, but for all points, not only those on plain ")
+			wxT("surfaces. Removes more of the floating noise, at the cost of a less complete cloud. ")
+			wxT("Not recommended for large scenes.")
 	};
 	static const wxChar *densityTexts[] = {
 		wxT(""),

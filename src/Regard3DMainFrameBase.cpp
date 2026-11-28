@@ -2009,7 +2009,7 @@ Regard3DDensificationDialogBase::Regard3DDensificationDialogBase( wxWindow* pare
 	int pR3DMVSFloatingNoiseChoice_NChoices = sizeof( pR3DMVSFloatingNoiseChoice_Choices ) / sizeof( wxString );
 	pR3DMVSFloatingNoiseChoice_ = new wxChoice( sbSizerR3DMVS->GetStaticBox(), ID_R3DMVSFLOATINGNOISECHOICE, wxDefaultPosition, wxDefaultSize, pR3DMVSFloatingNoiseChoice_NChoices, pR3DMVSFloatingNoiseChoice_Choices, 0 );
 	pR3DMVSFloatingNoiseChoice_->SetSelection( 0 );
-	pR3DMVSFloatingNoiseChoice_->SetToolTip( wxT("Removes floating noise around the object in small or dim captures: points on plain, textureless surfaces are kept only if more than their own image pair confirms them (--independent-texture 8 or 16). Leaves more holes on plain surfaces such as walls and floors. Not recommended for large scenes.") );
+	pR3DMVSFloatingNoiseChoice_->SetToolTip( wxT("Removes floating noise around the object in small or dim captures. Moderate: points on plain, textureless surfaces are kept only if more than their own image pair confirms them (--independent-texture 8). Strong: this applies to all points (--independent-support). Leaves more holes on plain surfaces such as walls and floors. Not recommended for large scenes.") );
 
 	fgSizerR3DMVS->Add( pR3DMVSFloatingNoiseChoice_, 0, wxALIGN_CENTER_VERTICAL|wxALL, 3 );
 

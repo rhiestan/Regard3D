@@ -16909,7 +16909,7 @@
                                                                         <property name="name">pR3DMVSFloatingNoiseChoice_</property>
                                                                         <property name="permission">protected</property>
                                                                         <property name="selection">0</property>
-                                                                        <property name="tooltip">Removes floating noise around the object in small or dim captures: points on plain, textureless surfaces are kept only if more than their own image pair confirms them (--independent-texture 8 or 16). Leaves more holes on plain surfaces such as walls and floors. Not recommended for large scenes.</property>
+                                                                        <property name="tooltip">Removes floating noise around the object in small or dim captures. Moderate: points on plain, textureless surfaces are kept only if more than their own image pair confirms them (--independent-texture 8). Strong: this applies to all points (--independent-support). Leaves more holes on plain surfaces such as walls and floors. Not recommended for large scenes.</property>
                                                                         <event name="OnChoice">OnR3DMVSFloatingNoiseChoice</event>
                                                                     </object>
                                                                 </object>

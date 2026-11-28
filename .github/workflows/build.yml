@@ -5,7 +5,9 @@
 # installer and a portable zip.
 # Linux: clang (ThinLTO) against the static vcpkg dependencies (triplet
 # x64-linux, built with GCC) and the system's GTK 3, packaged as an AppImage.
-# macOS follows.
+# macOS: AppleClang (ThinLTO) against the static vcpkg dependencies (triplet
+# arm64-osx), packaged as an ad hoc signed application bundle in a disk
+# image; not signed with a Developer ID, not notarized.
 #
 # Nothing but Regard3D itself is built here. OpenMVG and the external tools
 # come from the GitHub releases of their own repositories, pinned below:
@@ -424,10 +426,200 @@ jobs:
           archive: false
           if-no-files-found: error
 
+  macos:
+    name: macos-arm64
+    runs-on: macos-15
+    timeout-minutes: 360
+    defaults:
+      run:
+        shell: bash
+    env:
+      R3D_PLATFORM: macos-arm64
+      VCPKG_TRIPLET: arm64-osx
+      # The oldest macOS the app runs on. The OpenMVG and tool releases are
+      # built on macos-15 and need 15.0 as well. Read by clang for the vcpkg
+      # ports, passed as CMAKE_OSX_DEPLOYMENT_TARGET for Regard3D.
+      MACOSX_DEPLOYMENT_TARGET: '15.0'
+      # The Xcode whose clang builds everything, if the runner image has it:
+      # the compiler is part of every vcpkg package's ABI hash, so an image
+      # update that changes the default Xcode would rebuild them all
+      XCODE_VERSION: '16.4'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Package name
+        run: bash .github/ci/package-name.sh
+
+      # --- Toolchain ------------------------------------------------------------
+
+      - name: Select Xcode
+        run: |
+          xcode="/Applications/Xcode_${XCODE_VERSION}.app"
+          if [[ -d "$xcode" ]]; then
+            sudo xcode-select -s "$xcode/Contents/Developer"
+          else
+            echo "::warning::$xcode is not on this runner image, using the default Xcode"
+          fi
+          xcodebuild -version
+          clang --version
+
+      # Build tools of the vcpkg ports. bison and flex are keg-only (macOS
+      # has older ones), so they are put on the path explicitly.
+      - name: Build tools
+        run: |
+          brew install autoconf autoconf-archive automake libtool pkgconf nasm ninja bison flex gperf
+          echo "$(brew --prefix bison)/bin" >> "$GITHUB_PATH"
+          echo "$(brew --prefix flex)/bin" >> "$GITHUB_PATH"
+
+      # Not the compiler (that is AppleClang): llvm-nm, llvm-objcopy and
+      # llvm-ranlib for prefix-openmvg-image-libs.sh
+      - name: Cache LLVM
+        id: cache-llvm
+        uses: actions/cache@v4
+        with:
+          path: ~/llvm
+          key: llvm-${{ env.LLVM_VERSION }}-macOS-ARM64
+
+      - name: Download LLVM
+        if: steps.cache-llvm.outputs.cache-hit != 'true'
+        run: |
+          archive="LLVM-${LLVM_VERSION}-macOS-ARM64.tar.xz"
+          curl -sSfL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/llvm/llvm-project/releases/download/llvmorg-${LLVM_VERSION}/$archive"
+          mkdir -p ~/llvm
+          tar -C ~/llvm -xJf "$RUNNER_TEMP/$archive"
+          rm "$RUNNER_TEMP/$archive"
+
+      - name: Paths
+        run: |
+          echo "LLVM_DIR=$HOME/llvm/LLVM-${LLVM_VERSION}-macOS-ARM64" >> "$GITHUB_ENV"
+          echo "DEPS_DIR=$RUNNER_TEMP/deps" >> "$GITHUB_ENV"
+          echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
+          echo "VCPKG_INSTALLED=$RUNNER_TEMP/vcpkg_installed" >> "$GITHUB_ENV"
+          echo "VCPKG_ARCHIVES=$RUNNER_TEMP/vcpkg_archives" >> "$GITHUB_ENV"
+          echo "VCPKG_BASELINE=$(jq -r '."builtin-baseline"' src/vcpkg.json)" >> "$GITHUB_ENV"
+          # Part of every package's ABI hash, as the MSVC version on Windows
+          echo "XCODE_BUILD=$(xcodebuild -version | awk '/Build version/ {print $3}')" >> "$GITHUB_ENV"
+
+      # --- vcpkg dependencies ------------------------------------------------------
+
+      - name: Check out vcpkg
+        run: |
+          git clone --quiet https://github.com/microsoft/vcpkg.git "$VCPKG_ROOT"
+          git -C "$VCPKG_ROOT" checkout --quiet "$VCPKG_BASELINE"
+          "$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics
+
+      # As in the Windows job: the key ends in the run ID, the restore keys
+      # find the newest entry. The deployment target is not part of the ABI
+      # hash (clang reads it from the environment), so it is in the key.
+      - name: Restore the vcpkg binary cache
+        id: cache-vcpkg
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.VCPKG_ARCHIVES }}
+          key: vcpkg-${{ env.VCPKG_TRIPLET }}-macos${{ env.MACOSX_DEPLOYMENT_TARGET }}-xcode${{ env.XCODE_BUILD }}-${{ env.VCPKG_BASELINE }}-${{ hashFiles('src/vcpkg.json', 'src/vcpkg-configuration.json', 'src/vcpkg-overlay-ports/**') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            vcpkg-${{ env.VCPKG_TRIPLET }}-macos${{ env.MACOSX_DEPLOYMENT_TARGET }}-xcode${{ env.XCODE_BUILD }}-${{ env.VCPKG_BASELINE }}-${{ hashFiles('src/vcpkg.json', 'src/vcpkg-configuration.json', 'src/vcpkg-overlay-ports/**') }}-
+            vcpkg-${{ env.VCPKG_TRIPLET }}-macos${{ env.MACOSX_DEPLOYMENT_TARGET }}-xcode${{ env.XCODE_BUILD }}-${{ env.VCPKG_BASELINE }}-
+            vcpkg-${{ env.VCPKG_TRIPLET }}-macos${{ env.MACOSX_DEPLOYMENT_TARGET }}-xcode${{ env.XCODE_BUILD }}-
+            vcpkg-${{ env.VCPKG_TRIPLET }}-macos${{ env.MACOSX_DEPLOYMENT_TARGET }}-
+
+      # As in the Windows job: vcpkg's own pinned tools, not the runner's.
+      - name: Install the vcpkg dependencies
+        id: vcpkg-install
+        env:
+          VCPKG_FORCE_DOWNLOADED_BINARIES: 1
+        run: |
+          mkdir -p "$VCPKG_ARCHIVES"
+          export VCPKG_BINARY_SOURCES="clear;files,$VCPKG_ARCHIVES,readwrite"
+          shopt -s nullglob
+          before=("$VCPKG_ARCHIVES"/*/*.zip)
+          status=0
+          "$VCPKG_ROOT/vcpkg" install --x-manifest-root=src \
+            --x-install-root="$VCPKG_INSTALLED" \
+            --triplet="$VCPKG_TRIPLET" --clean-after-build --disable-metrics || status=$?
+          after=("$VCPKG_ARCHIVES"/*/*.zip)
+          echo "Binary cache: ${#before[@]} packages before, ${#after[@]} after"
+          if [ "${#after[@]}" -gt "${#before[@]}" ]; then
+            echo "built=true" >> "$GITHUB_OUTPUT"
+          fi
+          exit $status
+
+      - name: Save the vcpkg binary cache
+        if: always() && steps.vcpkg-install.outputs.built == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.VCPKG_ARCHIVES }}
+          key: ${{ steps.cache-vcpkg.outputs.cache-primary-key }}
+
+      - name: Upload the vcpkg logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vcpkg-logs-${{ env.R3D_PLATFORM }}
+          path: ${{ env.VCPKG_ROOT }}/buildtrees/**/*.log
+          if-no-files-found: ignore
+
+      # --- OpenMVG, tools, resources --------------------------------------------------
+
+      - name: Download OpenMVG and the external tools
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/ci/download-deps.sh
+
+      # As on Linux, vcpkg's static image libraries would collide with
+      # OpenMVG's bundled ones
+      - name: Prefix the image libraries bundled with OpenMVG
+        run: bash .github/ci/prefix-openmvg-image-libs.sh "$DEPS_DIR/openmvg/lib"
+
+      # --- Regard3D -----------------------------------------------------------------
+
+      # AppleClang, as the OpenMVG fork's macOS build. OpenMP: AppleClang has
+      # no runtime of its own; OpenMVGConfig.cmake finds the libomp.dylib and
+      # omp.h the OpenMVG package ships, and stage-macos.sh bundles that.
+      - name: Configure
+        run: |
+          opt="-O3 -DNDEBUG -flto=thin"
+          cmake -Wno-dev -G Ninja -S src -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER=clang \
+            -DCMAKE_CXX_COMPILER=clang++ \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET="$MACOSX_DEPLOYMENT_TARGET" \
+            -DCMAKE_C_FLAGS_RELEASE="$opt" \
+            -DCMAKE_CXX_FLAGS_RELEASE="$opt" \
+            -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
+            -DVCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET" \
+            -DVCPKG_MANIFEST_INSTALL=OFF \
+            -DVCPKG_INSTALLED_DIR="$VCPKG_INSTALLED" \
+            -DOpenMVG_DIR="$DEPS_DIR/openmvg/lib/openMVG/cmake"
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      # --- Package --------------------------------------------------------------------
+
+      - name: Stage
+        run: bash .github/ci/stage-macos.sh
+
+      - name: Check the library dependencies
+        run: bash .github/ci/check-macos-deps.sh "$STAGE_DIR"
+
+      - name: Disk image
+        run: bash .github/ci/package-macos.sh
+
+      - name: Upload the disk image
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/${{ env.PKG_NAME }}.dmg
+          archive: false
+          if-no-files-found: error
+
   release:
     name: Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows, linux]
+    needs: [windows, linux, macos]
     runs-on: ubuntu-latest
     permissions:
       contents: write

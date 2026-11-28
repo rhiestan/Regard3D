@@ -214,7 +214,7 @@ void CALLBACK SharedGLContext::debugCallback(unsigned int source, unsigned int t
 }
 
 #if defined(__WXMAC__)
-#	include "CGLCurrent.h"
+#	include <OpenGL/CGLCurrent.h>
 #elif (defined(__WXX11__) || defined(__WXGTK__)) && wxUSE_GLCANVAS_EGL
 // Without the X11 types (and macros) in EGL's platform header
 #	define EGL_NO_X11

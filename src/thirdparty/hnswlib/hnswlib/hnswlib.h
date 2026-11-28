@@ -7,6 +7,19 @@
 
 #endif
 
+// Regard3D: the SSE/AVX distance functions exist on x86 only. Elsewhere
+// (arm64 macOS) the spaces use their scalar functions, and the prefetch
+// hints in hnswalg.h become the compiler's portable one.
+#if defined(__x86_64__) || defined(_M_X64) || defined(__i386__) || defined(_M_IX86)
+#define HNSWLIB_X86_SIMD 1
+#if !defined(_MSC_VER)
+#include <x86intrin.h>
+#endif
+#else
+#define _mm_prefetch(p, hint) __builtin_prefetch((const void *)(p))
+#define _MM_HINT_T0 0
+#endif
+
 
 #include <queue>
 

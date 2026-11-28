@@ -3,17 +3,8 @@ project(Regard3D CXX)
 
 # Fix for Clang detection, see https://cmake.org/cmake/help/latest/policy/CMP0025.html
 cmake_policy(SET CMP0025 NEW)
-# Set options for Clang
-IF(APPLE AND ${CMAKE_CXX_COMPILER_ID} STREQUAL "Clang")
-	SET( CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} --std=libc++ -stdlib=libc++ -std=c++11 ${EXTRA_COMPILER_OPTIONS}" )
-	message("-std=libc++")
-ENDIF(APPLE AND ${CMAKE_CXX_COMPILER_ID} STREQUAL "Clang")
-
-# Set options for Clang
-IF(APPLE AND ${CMAKE_CXX_COMPILER_ID} STREQUAL "Clang")
-	SET( CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} --std=libc++ -stdlib=libc++ -std=c++11 ${EXTRA_COMPILER_OPTIONS}" )
-	message("-std=libc++")
-ENDIF(APPLE AND ${CMAKE_CXX_COMPILER_ID} STREQUAL "Clang")
+# (Apple's clang is "AppleClang" then.) The C++ standard comes from OpenMVG's
+# targets (cxx_std_17); the old forced -std=c++11 for clang on macOS is gone.
 
 # Enable Unicode
 ADD_DEFINITIONS(-D_UNICODE -DUNICODE)
@@ -71,6 +62,12 @@ IF(WIN32)
 ENDIF(WIN32)
 IF(APPLE)
 	SET( R3D_MACOSX 1 )
+	# The oldest macOS the bundle says it runs on (LSMinimumSystemVersion)
+	IF(CMAKE_OSX_DEPLOYMENT_TARGET)
+		SET(R3D_MACOS_MINIMUM_VERSION "${CMAKE_OSX_DEPLOYMENT_TARGET}")
+	ELSE(CMAKE_OSX_DEPLOYMENT_TARGET)
+		SET(R3D_MACOS_MINIMUM_VERSION "11.0")
+	ENDIF(CMAKE_OSX_DEPLOYMENT_TARGET)
 	# Write version numbers into plist (OS X only)
 	CONFIGURE_FILE(${CMAKE_SOURCE_DIR}/res/osx/regard3d-Info.plist.in regard3d-Info.plist)
 	FILE(COPY ${CMAKE_SOURCE_DIR}/res/osx/regard3d.icns DESTINATION ${CMAKE_BINARY_DIR})
@@ -682,12 +679,6 @@ IF(${CMAKE_CXX_COMPILER_ID} STREQUAL "Intel")
 	ENDIF(WIN32)
 ENDIF(${CMAKE_CXX_COMPILER_ID} STREQUAL "Intel")
 
-# Set options for Clang
-IF(APPLE AND ${CMAKE_CXX_COMPILER_ID} STREQUAL "Clang")
-	SET( CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} --std=libc++ -stdlib=libc++ -std=c++11 ${EXTRA_COMPILER_OPTIONS}" )
-	message("-std=libc++")
-ENDIF(APPLE AND ${CMAKE_CXX_COMPILER_ID} STREQUAL "Clang")
-
 IF(MSVC)
 	SET( CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${R3D_COMPILER_ARCH} /bigobj /MP" )
 	SET( CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${R3D_COMPILER_ARCH} /bigobj /MP" )
@@ -756,9 +747,6 @@ IF(R3D_GETENV_WORKAROUND)
 	SET(ALL_SRC ${ALL_SRC} getenv_mingw_workaround.c)
 ENDIF(R3D_GETENV_WORKAROUND)
 
-IF(APPLE AND ${CMAKE_CXX_COMPILER_ID} STREQUAL "Clang")
-	SET_PROPERTY(SOURCE R3DComputeMatches.cpp APPEND_STRING PROPERTY COMPILE_FLAGS " -std=c++11 ")
-ENDIF(APPLE AND ${CMAKE_CXX_COMPILER_ID} STREQUAL "Clang")
 
 # Daisy
 #ADD_SUBDIRECTORY(thirdparty/daisy)
@@ -1028,49 +1016,25 @@ IF(APPLE)
 	# configure CMake to use a custom Info.plist
 	SET_TARGET_PROPERTIES( Regard3D PROPERTIES MACOSX_BUNDLE_INFO_PLIST ${CMAKE_BINARY_DIR}/regard3d-Info.plist )
 
-	# Copy required third-party executables and resource files
-	# Remark: The FILE COPY command is executed when CMake is run, not during the build
-	FILE(COPY "${CMAKE_BINARY_DIR}/../DejaVuSans.ttf" DESTINATION "${CMAKE_BINARY_DIR}/Regard3D.app/Contents/Resources")
-	FILE(COPY "${CMAKE_BINARY_DIR}/../sensor_database.csv" DESTINATION "${CMAKE_BINARY_DIR}/Regard3D.app/Contents/Resources")
-	
-	IF(OPENMP_FOUND)
+	# The OpenMP runtime (OpenMVG's libomp.dylib, install name
+	# @rpath/libomp.dylib) goes into Contents/Frameworks of the bundle
+	SET_PROPERTY(TARGET Regard3D APPEND PROPERTY BUILD_RPATH "@executable_path/../Frameworks")
 
-		IF(CMAKE_COMPILER_IS_GNUCC)
-			FILE(COPY "${CMAKE_BINARY_DIR}/../thirdparty_gccmp/pmvs" DESTINATION "${CMAKE_BINARY_DIR}/Regard3D.app/Contents/MacOS")
-			FILE(COPY "${CMAKE_BINARY_DIR}/../thirdparty_gccmp/poisson" DESTINATION "${CMAKE_BINARY_DIR}/Regard3D.app/Contents/MacOS")
-			FILE(COPY "${CMAKE_BINARY_DIR}/../thirdparty_gccmp/mve" DESTINATION "${CMAKE_BINARY_DIR}/Regard3D.app/Contents/MacOS")
-
-			# Copy libgomp.1.dylib to executable directory
-			FIND_FILE(gomp_dylib libgomp.1.dylib PATHS ENV DYLD_LIBRARY_PATH "/opt/local/lib/libgcc")
-			FILE(COPY ${gomp_dylib} DESTINATION "${CMAKE_BINARY_DIR}/Regard3D.app/Contents/MacOS")
-
-			# Set search path of libgomp.1.dylib to the executable path on OS X
-			ADD_CUSTOM_COMMAND(TARGET Regard3D POST_BUILD
-				COMMAND install_name_tool -change libgomp.1.dylib @executable_path/libgomp.1.dylib "${CMAKE_BINARY_DIR}/Regard3D.app/Contents/MacOS/Regard3D" )
-		ELSE(CMAKE_COMPILER_IS_GNUCC)
-			FILE(COPY "${CMAKE_BINARY_DIR}/../thirdparty_omp/pmvs" DESTINATION "${CMAKE_BINARY_DIR}/Regard3D.app/Contents/MacOS")
-			FILE(COPY "${CMAKE_BINARY_DIR}/../thirdparty_omp/poisson" DESTINATION "${CMAKE_BINARY_DIR}/Regard3D.app/Contents/MacOS")
-			FILE(COPY "${CMAKE_BINARY_DIR}/../thirdparty_omp/mve" DESTINATION "${CMAKE_BINARY_DIR}/Regard3D.app/Contents/MacOS")
-
-			# Copy libomp.dylib to executable directory
-			FIND_FILE(omp_dylib libomp.dylib PATHS ENV DYLD_LIBRARY_PATH "/Users/romanhiestand/dev/clang_openmp/clang+llvm-3.9.0-x86_64-apple-darwin/lib")
-			FILE(COPY ${omp_dylib} DESTINATION "${CMAKE_BINARY_DIR}/Regard3D.app/Contents/MacOS")
-
-			# Set search path of libomp.dylib to the executable path on OS X
-			ADD_CUSTOM_COMMAND(TARGET Regard3D POST_BUILD
-				COMMAND install_name_tool -change libomp.dylib @executable_path/libomp.dylib "${CMAKE_BINARY_DIR}/Regard3D.app/Contents/MacOS/Regard3D" )
-		ENDIF(CMAKE_COMPILER_IS_GNUCC)
-
-	ELSE(OPENMP_FOUND)
-		FILE(COPY "${CMAKE_BINARY_DIR}/../thirdparty/pmvs" DESTINATION "${CMAKE_BINARY_DIR}/Regard3D.app/Contents/MacOS")
-		FILE(COPY "${CMAKE_BINARY_DIR}/../thirdparty/poisson" DESTINATION "${CMAKE_BINARY_DIR}/Regard3D.app/Contents/MacOS")
-		FILE(COPY "${CMAKE_BINARY_DIR}/../thirdparty/mve" DESTINATION "${CMAKE_BINARY_DIR}/Regard3D.app/Contents/MacOS")
-	ENDIF(OPENMP_FOUND)
+	# Contents/Resources is wxStandardPaths::GetResourcesDir(), where
+	# CameraDBLookup looks for the sensor database (and R3DFontHandler for
+	# DejaVuSans.ttf, which is not in the repository; the packaging puts it
+	# there). The external tools go next to the executable, in
+	# Contents/MacOS/<tool>/, see R3DExternalPrograms and .github/ci/stage-macos.sh.
+	ADD_CUSTOM_COMMAND(TARGET Regard3D POST_BUILD
+		COMMAND ${CMAKE_COMMAND} -E copy_if_different
+			"${CMAKE_SOURCE_DIR}/res/sensor_database.csv"
+			"$<TARGET_BUNDLE_CONTENT_DIR:Regard3D>/Resources/sensor_database.csv"
+		COMMENT "Copying the sensor database into the bundle")
 
 	IF(R3D_HAVE_TBB)
 		# Set search path of libtbb.dylib to the executable path on OS X
 		ADD_CUSTOM_COMMAND(TARGET Regard3D POST_BUILD
-			COMMAND install_name_tool -change libtbb.dylib @executable_path/libtbb.dylib "${CMAKE_BINARY_DIR}/Regard3D.app/Contents/MacOS/Regard3D" )
+			COMMAND install_name_tool -change libtbb.dylib @executable_path/libtbb.dylib "$<TARGET_FILE:Regard3D>" )
 
 		# Copy libtbb.dylib to executable directory
 		FIND_FILE(tbb_dylib libtbb.dylib PATHS ${TBB_LIBRARY_DIRS} ENV DYLD_LIBRARY_PATH)

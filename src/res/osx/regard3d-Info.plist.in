@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist SYSTEM "file://localhost/System/Library/DTDs/PropertyList.dtd">
-<plist version="0.9">
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
 <dict>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
@@ -20,7 +20,7 @@
 	<key>CFBundleIconFile</key>
 	<string>regard3d.icns</string>
 	<key>CFBundleName</key>
-	<string> Regard3D </string>
+	<string>Regard3D</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleSignature</key>
@@ -30,13 +30,17 @@
 	<key>CFBundleShortVersionString</key>
 	<string>${REGARD3D_VERSION_MAJOR}.${REGARD3D_VERSION_MINOR}.${REGARD3D_VERSION_BUILD}</string>
 	<key>CFBundleGetInfoString</key>
-	<string> Regard3D ${REGARD3D_VERSION_MAJOR}.${REGARD3D_VERSION_MINOR}.${REGARD3D_VERSION_BUILD}</string>
+	<string>Regard3D ${REGARD3D_VERSION_MAJOR}.${REGARD3D_VERSION_MINOR}.${REGARD3D_VERSION_BUILD}</string>
 	<key>CFBundleLongVersionString</key>
 	<string>${REGARD3D_VERSION_MAJOR}.${REGARD3D_VERSION_MINOR}.${REGARD3D_VERSION_BUILD}</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright ${REGARD3D_COPYRIGHT_YEAR} by Roman Hiestand</string>
-	<key>LSRequiresCarbon</key>
+	<key>LSMinimumSystemVersion</key>
+	<string>${R3D_MACOS_MINIMUM_VERSION}</string>
+	<key>NSHighResolutionCapable</key>
 	<true/>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
 	<key>CSResourcesFileMapped</key>
 	<true/>
 </dict>

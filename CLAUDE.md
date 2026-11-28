@@ -184,8 +184,9 @@ format intact or the CMake regex breaks. User-facing changelog: `README.md` and 
 
 ## CI and packages (GitHub Actions)
 
-`.github/workflows/build.yml` builds and packages Regard3D: a Windows job (`windows-2025`) and
-a Linux job (`ubuntu-22.04`, AppImage); macOS (unsigned, ad-hoc signed `.app`) is to follow.
+`.github/workflows/build.yml` builds and packages Regard3D: a Windows job (`windows-2025`), a
+Linux job (`ubuntu-22.04`, AppImage) and a macOS job (`macos-15`, arm64, ad hoc signed `.app` in
+a `.dmg`; no Developer ID, not notarized).
 A `v*` tag also creates a **draft** release with the packages.
 
 - **Nothing but Regard3D is built.** OpenMVG (the full installation `find_package(OpenMVG)`
@@ -241,6 +242,23 @@ A `v*` tag also creates a **draft** release with the packages.
   `.github/ci/check-linux-deps.sh` fails the job if anything is neither, if anything needs a
   glibc newer than 2.35, or if Regard3D loads two OpenMP runtimes. `package-linux.sh` builds the
   AppImage with appimagetool (static runtime: no libfuse2 needed on the host).
+- **macOS** runs on `macos-15` (arm64 only), with **AppleClang** like the OpenMVG fork's macOS
+  build (Xcode `XCODE_VERSION` if the image has it; its build number is in the cache key) and
+  `MACOSX_DEPLOYMENT_TARGET` 15.0, which the OpenMVG and tool releases need anyway. vcpkg
+  `arm64-osx` is static, so the OSG plugins are linked as on Linux (vcpkg's osg pulls in
+  openimageio on macOS). OpenMP: AppleClang has no runtime; OpenMVGConfig.cmake finds the
+  `libomp.dylib` and `omp.h` in the OpenMVG package, and Regard3D loads it as
+  `@rpath/libomp.dylib` from `Contents/Frameworks`. The LLVM tarball is downloaded only for
+  `llvm-nm`/`llvm-objcopy`/`llvm-ranlib`: `prefix-openmvg-image-libs.sh` is needed here too
+  (static libraries on both sides). `.github/ci/stage-macos.sh` lays out the bundle: the tools
+  in `Contents/MacOS/<tool>/` next to the executable (each tool release ships the
+  `libomp.dylib` its programs load from `@executable_path`), `sensor_database.csv` and
+  `DejaVuSans.ttf` in `Contents/Resources/` (`GetResourcesDir()`), licenses there too; then it
+  signs every Mach-O file ad hoc and the bundle last. `check-macos-deps.sh` fails the job on a
+  library that is neither the system's nor in the bundle, an absolute rpath, non-arm64 code, a
+  `minos` above the deployment target, or an invalid signature. `package-macos.sh` makes the
+  disk image (`hdiutil`, with an Applications link). The vendored hnswlib compiles its SSE/AVX
+  distance functions only on x86 (`HNSWLIB_X86_SIMD` in `hnswlib.h`), scalar ones elsewhere.
 - There is a single `smvsrecon`: the smvs fork picks its SSE4/AVX2 code at run time (Highway),
   so the old `smvsrecon_SSE41` build is no longer looked for. `texrecon` comes from the
   mvs-texturing release (assets named `texrecon-<tag>-<platform>`).

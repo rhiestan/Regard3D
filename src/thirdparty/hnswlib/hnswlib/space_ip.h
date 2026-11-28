@@ -4,11 +4,9 @@
 #include <stdexcept>
 
 #define  __builtin_popcount(t) __popcnt(t)
-#else
-
-#include <x86intrin.h>
-
 #endif
+// <x86intrin.h> and HNSWLIB_X86_SIMD: see hnswlib.h
+#include "hnswlib.h"
 
 
 #if defined(__GNUC__)
@@ -17,8 +15,6 @@
 #define PORTABLE_ALIGN32 __declspec(align(32))
 #endif
 
-
-#include "hnswlib.h"
 
 namespace hnswlib {
 
@@ -34,6 +30,7 @@ namespace hnswlib {
     }
 
 
+#if defined(HNSWLIB_X86_SIMD)
     static float
     InnerProductSIMD4Ext(const void *pVect1v, const void *pVect2v, const void *qty_ptr) {
         float PORTABLE_ALIGN32 TmpRes[8];
@@ -208,6 +205,8 @@ namespace hnswlib {
     }
 
 
+#endif
+
     class InnerProductSpace : public SpaceInterface<float> {
 
         DISTFUNC<float> fstdistfunc_;
@@ -216,10 +215,12 @@ namespace hnswlib {
     public:
         InnerProductSpace(size_t dim) {
             fstdistfunc_ = InnerProduct;
+#if defined(HNSWLIB_X86_SIMD)
             if (dim % 4 == 0)
                 fstdistfunc_ = InnerProductSIMD4Ext;
             if (dim % 16 == 0)
                 fstdistfunc_ = InnerProductSIMD16Ext;
+#endif
             dim_ = dim;
             data_size_ = dim * sizeof(float);
         }

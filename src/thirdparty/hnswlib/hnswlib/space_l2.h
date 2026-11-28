@@ -5,11 +5,9 @@
 #include <stdexcept>
 
 #define  __builtin_popcount(t) __popcnt(t)
-#else
-
-#include <x86intrin.h>
-
 #endif
+// <x86intrin.h> and HNSWLIB_X86_SIMD: see hnswlib.h
+#include "hnswlib.h"
 
 
 #if defined(__GNUC__)
@@ -18,8 +16,6 @@
 #define PORTABLE_ALIGN32 __declspec(align(32))
 #endif
 
-
-#include "hnswlib.h"
 
 namespace hnswlib {
 
@@ -37,6 +33,7 @@ namespace hnswlib {
     }
 
 
+#if defined(HNSWLIB_X86_SIMD)
     static float
     L2SqrSIMD16Ext(const void *pVect1v, const void *pVect2v, const void *qty_ptr) {
         float *pVect1 = (float *) pVect1v;
@@ -150,6 +147,8 @@ namespace hnswlib {
         return (res);
     }
 
+#endif
+
     class L2Space : public SpaceInterface<float> {
 
         DISTFUNC<float> fstdistfunc_;
@@ -158,10 +157,12 @@ namespace hnswlib {
     public:
         L2Space(size_t dim) {
             fstdistfunc_ = L2Sqr;
+#if defined(HNSWLIB_X86_SIMD)
             if (dim % 4 == 0)
                 fstdistfunc_ = L2SqrSIMD4Ext;
             if (dim % 16 == 0)
                 fstdistfunc_ = L2SqrSIMD16Ext;
+#endif
             /*else{
                 throw runtime_error("Data type not supported!");
             }*/

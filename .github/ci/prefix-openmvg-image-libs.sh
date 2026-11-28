@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Linux only. OpenMVG ships its own static libjpeg 9, libpng, libtiff and zlib
+# Linux and macOS. OpenMVG ships its own static libjpeg 9, libpng, libtiff and zlib
 # (libopenMVG_{jpeg,png,tiff,zlib}.a), with the libraries' usual symbol names.
 # Regard3D links vcpkg's static libjpeg-turbo, libpng, libtiff and zlib too
 # (for OpenCV, wxWidgets, OpenSceneGraph), and in a static link the first
@@ -9,7 +9,9 @@
 # This gives every symbol the four libraries define the prefix omvg_, in
 # them and in the OpenMVG libraries that use them (libopenMVG_image.a), so
 # that each side keeps its own copy. On Windows vcpkg's copies are inside its
-# DLLs and do not collide.
+# DLLs and do not collide. On macOS the symbols carry the leading underscore
+# of Mach-O (_jpeg_read_header becomes omvg__jpeg_read_header), which is just
+# as unique.
 # Usage: prefix-openmvg-image-libs.sh <OpenMVG lib directory>
 set -euo pipefail
 
@@ -45,6 +47,10 @@ done
 echo "Prefixing in: $(for a in "${users[@]}"; do basename "$a"; done | tr '\n' ' ')"
 for a in "${users[@]}"; do
 	"$bin/llvm-objcopy" --redefine-syms="$map" "$a"
+	# Apple's linker wants the archive's symbol table to match its members
+	if [[ "$(uname -s)" == Darwin ]]; then
+		"$bin/llvm-ranlib" "$a"
+	fi
 done
 
 # None of the original names may be referenced any more

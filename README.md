@@ -85,6 +85,11 @@ System requirements
   The system has to provide GTK 3, X11 or Wayland, OpenGL (`libGL.so.1`) and FUSE (`fusermount`)
   to mount the AppImage, which every desktop installation has. Without FUSE, run it with
   `--appimage-extract-and-run`.
+* macOS (disk image): macOS 15 (Sequoia) or newer on a Mac with Apple silicon (M1 or later).
+  The app is not signed with an Apple Developer ID and not notarized, so macOS refuses to open it
+  the first time ("Apple could not verify..."). Copy Regard3D to Applications, try to open it once,
+  then click "Open Anyway" in System Settings > Privacy & Security. Alternatively, remove the
+  quarantine flag in the Terminal: `xattr -dr com.apple.quarantine /Applications/Regard3D.app`
 
 
 Documentation, building

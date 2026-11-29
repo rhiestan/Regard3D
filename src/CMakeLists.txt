@@ -1017,7 +1017,13 @@ IF(APPLE)
 	SET_TARGET_PROPERTIES( Regard3D PROPERTIES MACOSX_BUNDLE_INFO_PLIST ${CMAKE_BINARY_DIR}/regard3d-Info.plist )
 
 	# The OpenMP runtime (OpenMVG's libomp.dylib, install name
-	# @rpath/libomp.dylib) goes into Contents/Frameworks of the bundle
+	# @rpath/libomp.dylib) goes into Contents/Frameworks of the bundle.
+	# Regard3D links it itself: AppleClang's -Xclang -fopenmp (in
+	# CMAKE_CXX_FLAGS) links no runtime, and OpenMVG's targets do not bring
+	# it in either, as its macOS package has no OpenMP code of its own
+	IF(R3D_HAVE_OPENMP AND TARGET OpenMP::OpenMP_CXX)
+		TARGET_LINK_LIBRARIES(Regard3D OpenMP::OpenMP_CXX)
+	ENDIF(R3D_HAVE_OPENMP AND TARGET OpenMP::OpenMP_CXX)
 	SET_PROPERTY(TARGET Regard3D APPEND PROPERTY BUILD_RPATH "@executable_path/../Frameworks")
 
 	# Contents/Resources is wxStandardPaths::GetResourcesDir(), where

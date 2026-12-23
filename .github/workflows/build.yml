@@ -616,6 +616,18 @@ jobs:
           archive: false
           if-no-files-found: error
 
+      # After the upload, so that the package of a failed run can be examined
+      - name: Start Regard3D
+        run: bash .github/ci/smoke-test-macos.sh "$STAGE_DIR"
+
+      - name: Upload the screenshot and crash reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-test-${{ env.R3D_PLATFORM }}
+          path: ${{ runner.temp }}/smoke-test
+          if-no-files-found: ignore
+
   release:
     name: Release
     if: startsWith(github.ref, 'refs/tags/v')

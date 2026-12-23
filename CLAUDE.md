@@ -257,7 +257,9 @@ A `v*` tag also creates a **draft** release with the packages.
   signs every Mach-O file ad hoc and the bundle last. `check-macos-deps.sh` fails the job on a
   library that is neither the system's nor in the bundle, an absolute rpath, non-arm64 code, a
   `minos` above the deployment target, or an invalid signature. `package-macos.sh` makes the
-  disk image (`hdiutil`, with an Applications link). The vendored hnswlib compiles its SSE/AVX
+  disk image (`hdiutil`, with an Applications link). `smoke-test-macos.sh` then starts the app and
+  fails the job if it ends within 30 s; output, screenshot and crash report are in the
+  `smoke-test-macos-arm64` artifact. The vendored hnswlib compiles its SSE/AVX
   distance functions only on x86 (`HNSWLIB_X86_SIMD` in `hnswlib.h`), scalar ones elsewhere.
 - There is a single `smvsrecon`: the smvs fork picks its SSE4/AVX2 code at run time (Highway),
   so the old `smvsrecon_SSE41` build is no longer looked for. `texrecon` comes from the
@@ -297,7 +299,9 @@ than recompute paths.
   `Regard3DDensificationDialog`, `Regard3DSurfaceDialog`, `Regard3DPictureSetDialog`, …).
 - The 3D viewport is OpenSceneGraph embedded in a `wxGLCanvas`: `src/gl/` (`OSGGLCanvas`,
   `GraphicsWindowWX`, `SharedGLContext`) plus `Regard3DModelViewHelper` for scene assembly and
-  `R3DModelOperations` for mesh/point-cloud manipulation.
+  `R3DModelOperations` for mesh/point-cloud manipulation. OSG renders in its own thread, except on
+  macOS (`SingleThreaded`): `wxGLContext::SetCurrent` calls main-thread-only AppKit methods there.
+  Sizes and mouse positions go to OSG in physical pixels (`ToPhys`).
 - Settings live in `src/utils/Regard3DSettings` (wxConfig-backed).
 
 ### Work execution — two mechanisms

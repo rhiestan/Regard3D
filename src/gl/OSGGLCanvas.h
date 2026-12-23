@@ -50,6 +50,7 @@ public:
 
 	void UseCursor(bool value);
 
+	void updateViewportSize();
 	void setOK();
 
 	void setIsMouseButtonSwitched(bool isSwitched);

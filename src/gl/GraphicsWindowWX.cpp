@@ -31,8 +31,8 @@ GraphicsWindowWX::GraphicsWindowWX(OSGGLCanvas *canvas)
 
 	_traits = new GraphicsContext::Traits;
 
-	wxPoint pos = pGLCanvas_->GetPosition();
-	wxSize  size = pGLCanvas_->GetSize();
+	wxPoint pos = pGLCanvas_->ToPhys(pGLCanvas_->GetPosition());
+	wxSize  size = pGLCanvas_->ToPhys(pGLCanvas_->GetSize());
 
 	_traits->x = pos.x;
 	_traits->y = pos.y;

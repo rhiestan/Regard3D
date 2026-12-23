@@ -93,8 +93,19 @@ void OSGGLCanvas::OnPaint( wxPaintEvent& WXUNUSED(event) )
 
 void OSGGLCanvas::OnSize(wxSizeEvent& WXUNUSED(event))
 {
-	int w, h;
-	GetClientSize(&w, &h);
+	updateViewportSize();
+}
+
+/**
+ * Passes the size of the canvas on to OpenSceneGraph.
+ *
+ * In physical pixels, as OpenGL needs it: on macOS (Retina) and GTK the sizes
+ * and positions of wxWidgets are in logical ones.
+ */
+void OSGGLCanvas::updateViewportSize()
+{
+	const wxSize size = ToPhys(GetClientSize());
+	const int w = size.x, h = size.y;
 
 	if (graphicsWindow_.valid())
     {
@@ -120,9 +131,7 @@ void OSGGLCanvas::OnEraseBackground(wxEraseEvent& WXUNUSED(event))
 
 void OSGGLCanvas::OnMouse(wxMouseEvent& event)
 {
-	int w, h;
-	GetClientSize(&w, &h);
-	wxPoint pt = event.GetPosition();
+	wxPoint pt = ToPhys(event.GetPosition());	// Same unit as in updateViewportSize
 	int x = pt.x;
 	int y = pt.y;	//h - pt.y - 1;
 	bool doRepaint = false;

@@ -168,15 +168,21 @@ Regard3DMainFrame::Regard3DMainFrame(wxWindow* parent)
 	viewer->getCamera()->setGraphicsContext(gw);
 	pOSGGLCanvas_->setViewer(viewer);
 
-	int width, height;
-	pOSGGLCanvas_->GetSize(&width, &height);
-	viewer->getCamera()->setViewport(0, 0, width, height);
+	// OpenGL works in physical pixels
+	wxSize viewSize = pOSGGLCanvas_->ToPhys(pOSGGLCanvas_->GetSize());
+	viewer->getCamera()->setViewport(0, 0, viewSize.x, viewSize.y);
 	viewer->addEventHandler(new osgViewer::StatsHandler);
 
 	// On Linux (and possibly on other platforms as well), setting SingleThreaded results in
 	// getting the CPU affinity mask set to CPU 0 for the whole process, i.e. only one CPU is used by Regard3D.
+	// Not on macOS: there, wxGLContext::SetCurrent calls AppKit methods (NSOpenGLContext's setView: and
+	// update) that are only allowed in the main thread. From OSG's graphics thread they abort the process.
+	// OSG does not set the CPU affinity on macOS.
+#if defined(__WXOSX__)
+	viewer->setThreadingModel(osgViewer::Viewer::SingleThreaded);
+#else
 	viewer->setThreadingModel(osgViewer::Viewer::ThreadPerContext);
-//	viewer->setThreadingModel(osgViewer::Viewer::SingleThreaded);
+#endif
 
 	osgGA::TrackballManipulator *cameraManip = new osgGA::TrackballManipulator;
 
@@ -1117,6 +1123,9 @@ void Regard3DMainFrame::OnMainFrameIdle( wxIdleEvent& event )
 
 		// Set no context as active (to allow context to be used in other thread)
 		SharedGLContext::setNoActiveContext(pOSGGLCanvas_);
+
+		// Only now is the window on its display, whose scale factor counts
+		pOSGGLCanvas_->updateViewportSize();
 
 		viewer_->realize();
 

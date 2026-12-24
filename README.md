@@ -18,6 +18,13 @@ The Regard3D source code is released under the [MIT license](http://opensource.o
 Version history
 ---------------
 
+### Version 1.1.1, 24.12.2026:
+- macOS version (Apple Silicon, macOS 15 or newer)
+- CMVS/PMVS is no longer included. It is still offered for densification if its programs (pmvs2, cmvs, genOption) are found in the "pmvs" subdirectory of the external tools directory.
+- Regard3DMVS 0.1.1, with a new filter for floating noise (moderate or strong)
+- Surface generation dialog: more compact, shows only the parameters of the selected methods
+- Projects saved with this version may not open in Regard3D 1.1.0
+
 ### Version 1.1.0, 26.11.2026:
 - Major overhaul, most work done by Claude Code
 - OpenMVG 2.1, using external command-line tools for features, matches, triangulation
@@ -76,7 +83,7 @@ Initial version, based on OpenMVG 0.7
 System requirements
 -------------------
 
-* A 64-bit x86 processor (x86_64)
+* Windows and Linux: a 64-bit x86 processor (x86_64)
 * An OpenGL capable graphics card/chip
 * Windows: Windows 10 or 11, 64-bit edition. The installer also installs the Microsoft Visual C++
   Redistributable; the portable zip contains its DLLs and runs without installing anything.

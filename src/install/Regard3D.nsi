@@ -140,6 +140,7 @@ Section "Regard3D" Section_Main
 	; The tools of an earlier version, which File /r would only overwrite
 	; (e.g. Regard3D 1.0's smvsrecon_SSE41 would stay behind in mve\)
 	RMDir /r "$INSTDIR\openmvg"
+	; CMVS/PMVS, shipped until 1.1.0
 	RMDir /r "$INSTDIR\pmvs"
 	RMDir /r "$INSTDIR\poisson"
 	RMDir /r "$INSTDIR\mve"

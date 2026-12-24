@@ -114,6 +114,12 @@ public:
 	static bool requestGracefulStop(long pid);
 
 	/**
+	 * Whether a CMVS/PMVS densification can run: pmvs2, cmvs, genOption and
+	 * the export openMVG_main_openMVG2PMVS. If not, reason says what is missing.
+	 */
+	bool isPMVSDensificationPossible(wxString &reason);
+
+	/**
 	 * Whether an OpenMVS densification of a triangulation can run.
 	 *
 	 * The scene gets into OpenMVS in one of two ways: an OpenMVG triangulation

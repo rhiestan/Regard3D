@@ -52,7 +52,6 @@ release() {
 }
 
 release openMVG "$OPENMVG_TAG" openMVG-fast openmvg
-release CMVS-PMVS "$CMVS_PMVS_TAG" cmvs-pmvs tools/CMVS-PMVS
 release mve "$MVE_TAG" mve tools/mve
 release smvs "$SMVS_TAG" smvs tools/smvs
 release PoissonRecon "$POISSONRECON_TAG" poissonrecon tools/PoissonRecon

@@ -115,6 +115,17 @@ void Regard3DDensificationDialog::OnInitDialog( wxInitDialogEvent& event )
 			wxT("can densify it: CMVS/PMVS, MVE and SMVS all need an OpenMVG ")
 			wxT("reconstruction, which this triangulation does not have.");
 	}
+	else
+	{
+		// CMVS/PMVS is not shipped with Regard3D, see R3DExternalPrograms
+		wxString pmvsReason;
+		if(!R3DExternalPrograms::getInstance().isPMVSDensificationPossible(pmvsReason))
+		{
+			removeMethodPage(pPMVSParamsPanel_);
+			toolTip = wxT("CMVS/PMVS densification is not available. ") + pmvsReason
+				+ wxT(" (CMVS/PMVS is expected in the \"pmvs\" subdirectory of the external tools directory).");
+		}
+	}
 	// COLMAP is not shipped with Regard3D either. Its dense stereo only runs
 	// in the CUDA build, see updateColmapUseCudaCheckBox()
 	wxString colmapReason;

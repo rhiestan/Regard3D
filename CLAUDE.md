@@ -6,7 +6,7 @@ Guidance for Claude Code when working in this repository.
 
 Regard3D — an open-source, cross-platform **structure-from-motion** GUI application (wxWidgets desktop app).
 It takes a set of photographs and produces a 3D model, driving [OpenMVG](https://github.com/openMVG/openMVG)
-for the SfM part and a set of bundled command-line executables (CMVS/PMVS, MVE, SMVS, PoissonRecon) for
+for the SfM part and a set of bundled command-line executables (R3DMVS, MVE, SMVS, PoissonRecon) for
 densification and surface reconstruction. Homepage: <http://www.regard3d.org>.
 
 License: MIT (`src/licenses/Copyright.txt`). Author: Roman Hiestand.
@@ -191,12 +191,13 @@ A `v*` tag also creates a **draft** release with the packages.
 
 - **Nothing but Regard3D is built.** OpenMVG (the full installation `find_package(OpenMVG)`
   uses, plus its `openMVG_main_*` programs) and the external tools come from the GitHub releases
-  of `rhiestan/{openMVG,CMVS-PMVS,mve,smvs,PoissonRecon,mvs-texturing,Regard3D_MVS}`, pinned by
+  of `rhiestan/{openMVG,mve,smvs,PoissonRecon,mvs-texturing,Regard3D_MVS}`, pinned by
   the `*_TAG` variables at the top of the workflow (`.github/ci/download-deps.sh`). An empty tag
   skips a tool. The Regard3D_MVS assets are named without the tag's `v` (`r3dmvs-0.1.0-…`) and
   have `r3dmvs` at the top level; `download-deps.sh` moves it into `bin/` like the others'.
   r3dmvs is self-contained (static C runtime, no OpenMP; only glibc on Linux) and needs
-  OpenMVG v0.1.3 or later (`openMVG2Colmap -f`). OpenMVS and COLMAP are not packaged.
+  OpenMVG v0.1.3 or later (`openMVG2Colmap -f`). OpenMVS and COLMAP are not packaged, nor is
+  CMVS/PMVS (outdated, and it uses a patented algorithm): do not add it back.
 - Windows build = `build_regard3d_clang.bat`: LLVM `LLVM_VERSION` (the same as the OpenMVG fork's
   CI), GNU-style clang + ThinLTO + lld, vcpkg `x64-windows` at the `builtin-baseline` of
   `src/vcpkg.json`, installed in a separate step with a files binary cache in `actions/cache`
@@ -209,7 +210,7 @@ A `v*` tag also creates a **draft** release with the packages.
   `osgPlugins-*` (plus the DLLs the plugins import, e.g. `gif.dll`, which applocal misses),
   `libomp.dll`, `sensor_database.csv` (`src/res/`) and `DejaVuSans.ttf` (downloaded) **next to the
   executable** — that is where `CameraDBLookup` and `R3DFontHandler` look when the registry
-  values are not set — and the tool directories `openmvg/ pmvs/ poisson/ mve/ r3dmvs/` (smvs and
+  values are not set — and the tool directories `openmvg/ poisson/ mve/ r3dmvs/` (smvs and
   texrecon go into `mve/`), plus `licenses/`.
 - Each package is its own artifact, uploaded unzipped (`upload-artifact@v7`, `archive: false`):
   `<name>-setup.exe` and the portable `<name>.zip`.
@@ -319,11 +320,11 @@ can be tried out inside Regard3D. See *Direction of travel* below.
    `R3DSurfaceGenProcess`. Each builds an ordered `wxArrayString cmds_`
    and runs them one at a time, advancing in `OnTerminate()` — a small command-queue state machine.
    Executables are discovered at startup by `src/utils/R3DExternalPrograms.cpp`, which expects
-   `pmvs/`, `poisson/`, `mve/`, `openmvg/` (and optionally `cmpmvs/`) subdirectories next to the
-   Regard3D executable (overridable in Properties): `pmvs2`, `cmvs`, `genOption`, `PoissonRecon`,
+   `poisson/`, `mve/`, `openmvg/` (and optionally `cmpmvs/`) subdirectories next to the
+   Regard3D executable (overridable in Properties): `PoissonRecon`,
    `SurfaceTrimmer`, `makescene`, `dmrecon`, `scene2pset`, `fssrecon`, `meshclean`, `texrecon`,
    `smvsrecon`, and the OpenMVG tools listed below.
-   Optional, offered only when present: `openmvs/` (OpenMVS), `colmap_cuda/` / `colmap_nocuda/`
+   Optional, offered only when present: `pmvs/` (`pmvs2`, `cmvs`, `genOption`), `openmvs/` (OpenMVS), `colmap_cuda/` / `colmap_nocuda/`
    and `r3dmvs/`.
 
 **R3DMVS** (`r3dmvs/r3dmvs.exe`) is Regard3D's own MVS densifier, run as an external program

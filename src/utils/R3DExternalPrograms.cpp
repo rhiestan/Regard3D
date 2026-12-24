@@ -89,17 +89,19 @@ bool R3DExternalPrograms::initialize()
 #endif
 		bool isOK = true;
 		allPaths_.Clear();
+
+		// CMVS/PMVS. Not shipped with Regard3D (outdated, and it uses a patented
+		// algorithm), so a missing directory must not fail the check below; it is
+		// only offered when found (see isPMVSDensificationPossible()).
 		wxFileName pmvsFN(exeFN);
 		pmvsFN.AppendDir(wxT("pmvs"));
 		if(pmvsFN.DirExists())
 		{
 			allPaths_.Add(pmvsFN.GetPath(wxPATH_GET_VOLUME));
-			isOK &= checkExecutable(pmvsFN.GetPath(wxPATH_GET_VOLUME), wxT("pmvs2"), executableExtension, pmvsPath_);
-			isOK &= checkExecutable(pmvsFN.GetPath(wxPATH_GET_VOLUME), wxT("cmvs"), executableExtension, cmvsPath_);
-			isOK &= checkExecutable(pmvsFN.GetPath(wxPATH_GET_VOLUME), wxT("genOption"), executableExtension, genOptionPath_);
+			checkExecutable(pmvsFN.GetPath(wxPATH_GET_VOLUME), wxT("pmvs2"), executableExtension, pmvsPath_);
+			checkExecutable(pmvsFN.GetPath(wxPATH_GET_VOLUME), wxT("cmvs"), executableExtension, cmvsPath_);
+			checkExecutable(pmvsFN.GetPath(wxPATH_GET_VOLUME), wxT("genOption"), executableExtension, genOptionPath_);
 		}
-		else
-			isOK = false;
 
 		wxFileName poissonFN(exeFN);
 		poissonFN.AppendDir(wxT("poisson"));
@@ -166,10 +168,10 @@ bool R3DExternalPrograms::initialize()
 			checkExecutable(openMVGPath, wxT("openMVG_main_openMVG2openMVS"), executableExtension, openMVG2openMVSPath_);
 		}
 
-		// COLMAP, used for dense reconstruction as an alternative to CMVS/PMVS,
+		// COLMAP, used for dense reconstruction as an alternative to R3DMVS,
 		// MVE and SMVS. Shipped as two separate builds since patch_match_stereo
 		// needs a CUDA GPU: colmap_cuda/ (GPU-accelerated) and colmap_nocuda/
-		// (CPU-only, slower but runs everywhere). Optional while CMVS/PMVS/MVE/
+		// (CPU-only, slower but runs everywhere). Optional while R3DMVS/MVE/
 		// SMVS remain available, so a missing directory must not fail the check
 		// below; which one is actually used is decided per-project (see
 		// R3DProject::Densification::colmapUseCuda_), defaulting to whichever
@@ -256,6 +258,27 @@ R3DExternalPrograms::R3DExternalPrograms()
 
 R3DExternalPrograms::~R3DExternalPrograms()
 {
+}
+
+bool R3DExternalPrograms::isPMVSDensificationPossible(wxString &reason)
+{
+	wxArrayString missing;
+	if(pmvsPath_.IsEmpty())
+		missing.Add(wxT("pmvs2"));
+	if(cmvsPath_.IsEmpty())
+		missing.Add(wxT("cmvs"));
+	if(genOptionPath_.IsEmpty())
+		missing.Add(wxT("genOption"));
+	if(openMVG2PMVSPath_.IsEmpty())
+		missing.Add(wxT("openMVG_main_openMVG2PMVS"));
+
+	if(missing.IsEmpty())
+		return true;
+
+	reason = wxT("Not found: ");
+	for(size_t i = 0; i < missing.GetCount(); i++)
+		reason += (i > 0 ? wxT(", ") : wxT("")) + missing[i];
+	return false;
 }
 
 bool R3DExternalPrograms::isOpenMVSDensificationPossible(bool colmapTriangulation, wxString &reason)

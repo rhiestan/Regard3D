@@ -61,7 +61,7 @@ for f in "${crt[@]}" "${omp[@]}"; do
 	cp "$f" "$portable/"
 done
 # The tools import the C++ runtime too (vcomp140 is OpenCV's only)
-for d in openmvg pmvs poisson mve; do
+for d in openmvg poisson mve; do
 	cp "${crt[@]}" "$portable/$d/"
 done
 (cd "$work" && 7z a -tzip -mx=9 "$dist/$PKG_NAME.zip" "$PKG_NAME" > /dev/null)

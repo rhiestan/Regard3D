@@ -104,8 +104,6 @@ Section "Main program" Section_Main
 	File ..\..\thirdparty\poisson\*.*
 	SetOutPath $INSTDIR\mve
 	File ..\..\thirdparty\mve\*.*
-	SetOutPath $INSTDIR\pmvs
-	File ..\..\thirdparty\pmvs\*.*
 	WriteRegStr HKCU "Software\hiesti.ch\Regard3D" "ExternalEXEPath" "$INSTDIR"
 
 	; Set output path to local AppData

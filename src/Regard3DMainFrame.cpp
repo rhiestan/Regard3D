@@ -3106,7 +3106,23 @@ void Regard3DMainFrame::createDensePointcloud(R3DProject::Triangulation *pTriang
 					wxT("an NVIDIA/CUDA GPU and the CUDA build of COLMAP. Please put colmap.exe\n")
 					wxT("into the subdirectory \"colmap_cuda\" of the external tools directory,\n")
 					wxT("and openMVG_main_openMVG2Colmap into its \"openmvg\" subdirectory,\n")
-					wxT("or use a different densification method (CMVS/PMVS, MVE or SMVS)."),
+					wxT("or use a different densification method (R3DMVS, MVE or SMVS)."),
+					wxT("Regard3D error"), wxOK | wxICON_ERROR);
+				project_.removeDensification(pDensification);
+				project_.save();
+				project_.populateTreeControl(pProjectTreeCtrl_);
+				return;
+			}
+		}
+
+		if(pDensification->densificationType_ == R3DProject::R3DDensificationType::DTCMVSPMVS)
+		{
+			// The dialog only offers CMVS/PMVS when this holds; checked again
+			// here so a densification never starts with a tool missing
+			wxString reason;
+			if(!R3DExternalPrograms::getInstance().isPMVSDensificationPossible(reason))
+			{
+				wxMessageBox(wxT("CMVS/PMVS densification is not available.\n\n") + reason,
 					wxT("Regard3D error"), wxOK | wxICON_ERROR);
 				project_.removeDensification(pDensification);
 				project_.save();

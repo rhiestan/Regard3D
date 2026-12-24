@@ -5,7 +5,7 @@
 #   sensor_database.csv, DejaVuSans.ttf
 #                                   found next to the executable (wxStandardPaths
 #                                   resources directory on Windows)
-#   openmvg/ pmvs/ poisson/ mve/ r3dmvs/
+#   openmvg/ poisson/ mve/ r3dmvs/
 #                                   the external tools, in the directories
 #                                   R3DExternalPrograms looks in
 #   licenses/                       Regard3D's, the tools', the vcpkg packages'
@@ -48,9 +48,8 @@ cp "$DEPS_DIR/dejavu/ttf/DejaVuSans.ttf" "$stage/"
 
 # The tools. Each directory gets its own OpenMP runtime: a program loads
 # the DLLs next to itself first.
-mkdir -p "$stage/openmvg" "$stage/pmvs" "$stage/poisson" "$stage/mve"
+mkdir -p "$stage/openmvg" "$stage/poisson" "$stage/mve"
 cp "$DEPS_DIR"/openmvg/bin/*.exe "$DEPS_DIR/openmvg/bin/libomp.dll" "$stage/openmvg/"
-cp "$tools"/CMVS-PMVS/bin/* "$stage/pmvs/"
 # Only the two programs Regard3D runs, the others are large examples
 cp "$tools"/PoissonRecon/bin/{PoissonRecon.exe,SurfaceTrimmer.exe,libomp.dll} "$stage/poisson/"
 cp "$tools"/mve/bin/* "$stage/mve/"
@@ -86,13 +85,12 @@ for d in "$VCPKG_INSTALLED/$VCPKG_TRIPLET"/share/*/; do
 	fi
 done
 
-# Where the sources of the shipped programs are (CMVS-PMVS is GPL)
+# Where the sources of the shipped programs are
 {
 	echo "Regard3D ${R3D_VERSION:-} includes the following programs and libraries."
 	echo "Their licenses are in the directories next to this file."
 	echo
 	echo "OpenMVG        https://github.com/rhiestan/openMVG/releases/tag/$OPENMVG_TAG"
-	echo "CMVS-PMVS      https://github.com/rhiestan/CMVS-PMVS/releases/tag/$CMVS_PMVS_TAG"
 	echo "MVE            https://github.com/rhiestan/mve/releases/tag/$MVE_TAG"
 	echo "SMVS           https://github.com/rhiestan/smvs/releases/tag/$SMVS_TAG"
 	echo "PoissonRecon   https://github.com/rhiestan/PoissonRecon/releases/tag/$POISSONRECON_TAG"

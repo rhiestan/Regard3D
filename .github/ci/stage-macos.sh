@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Lays out the application bundle in $STAGE_DIR (stage/Regard3D.app):
 #   Contents/MacOS/Regard3D          Regard3D (rpath @executable_path/../Frameworks)
-#   Contents/MacOS/{openmvg,pmvs,poisson,mve,r3dmvs}/
+#   Contents/MacOS/{openmvg,poisson,mve,r3dmvs}/
 #                                    the external tools, where R3DExternalPrograms
 #                                    looks (next to the executable); each tool
 #                                    release brings the libomp.dylib its programs
@@ -52,9 +52,8 @@ cp "$DEPS_DIR/dejavu/ttf/DejaVuSans.ttf" "$contents/Resources/"
 
 # The tools, with the libomp.dylib each release ships next to its programs
 ext="$contents/MacOS"
-mkdir -p "$ext/openmvg" "$ext/pmvs" "$ext/poisson" "$ext/mve"
+mkdir -p "$ext/openmvg" "$ext/poisson" "$ext/mve"
 cp -a "$DEPS_DIR"/openmvg/bin/. "$ext/openmvg/"
-cp -a "$tools"/CMVS-PMVS/bin/. "$ext/pmvs/"
 # Only the two programs Regard3D runs (and the libraries shipped with
 # them), the others are large examples
 cp -a "$tools"/PoissonRecon/bin/{PoissonRecon,SurfaceTrimmer} "$ext/poisson/"
@@ -98,13 +97,12 @@ for d in "$VCPKG_INSTALLED/$VCPKG_TRIPLET"/share/*/; do
 	fi
 done
 
-# Where the sources of the shipped programs are (CMVS-PMVS is GPL)
+# Where the sources of the shipped programs are
 {
 	echo "Regard3D ${R3D_VERSION:-} includes the following programs and libraries."
 	echo "Their licenses are in the directories next to this file."
 	echo
 	echo "OpenMVG        https://github.com/rhiestan/openMVG/releases/tag/$OPENMVG_TAG"
-	echo "CMVS-PMVS      https://github.com/rhiestan/CMVS-PMVS/releases/tag/$CMVS_PMVS_TAG"
 	echo "MVE            https://github.com/rhiestan/mve/releases/tag/$MVE_TAG"
 	echo "SMVS           https://github.com/rhiestan/smvs/releases/tag/$SMVS_TAG"
 	echo "PoissonRecon   https://github.com/rhiestan/PoissonRecon/releases/tag/$POISSONRECON_TAG"

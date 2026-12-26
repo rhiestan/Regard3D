@@ -637,8 +637,10 @@ jobs:
     steps:
       # The artifacts are the packages themselves (archive: false). Without
       # skip-decompress, v8 would unpack the portable zip like a zipped artifact.
+      # The pattern leaves out the other artifacts (macOS smoke test, logs).
       - uses: actions/download-artifact@v8
         with:
+          pattern: Regard3D-*
           path: dist
           merge-multiple: true
           skip-decompress: true

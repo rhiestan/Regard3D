@@ -115,8 +115,7 @@ void Regard3DPictureSetDialog::OnInitDialog( wxInitDialogEvent& event )
 			if(ii.sensorWidth_ == 0)
 			{
 				// Query database, maybe now it is known
-				pImageInfoThread_->addImageInfoRequest(ii.filename_);
-				sentImageInfoRequests_++;
+				requestImageInfo(ii.filename_);
 			}
 		}
 
@@ -166,6 +165,13 @@ void Regard3DPictureSetDialog::OnRemoveSelectedFilesButton( wxCommandEvent& even
 
 void Regard3DPictureSetDialog::OnClearFileListButton( wxCommandEvent& event )
 {
+	wxArrayString filenames;
+	for(const auto &ii : imageList_)
+		filenames.Add(ii.filename_);
+	if(!confirmRemoval(filenames))
+		return;
+
+	imageList_.clear();
 	pImageListCtrl_->DeleteAllItems();
 	pPreviewCanvas_->clearPreviewImage();
 }
@@ -214,7 +220,7 @@ void Regard3DPictureSetDialog::OnImageListItemSelected( wxListEvent& event )
 
 	PreviewInfo previewInfo;
 	previewInfo.type_ = PreviewInfo::PITKeypoints;
-	previewInfo.filename1_ = filename;
+	previewInfo.filename1_ = getExistingFilename(filename);
 	previewInfo.keypointType_ = PreviewInfo::PIKPTNoKeypoints;
 
 	pPreviewGeneratorThread_->addPreviewRequest(previewInfo);
@@ -297,8 +303,7 @@ void Regard3DPictureSetDialog::OnContextMenuSetSensorWidth(wxCommandEvent &event
 			// Request for all images new infos
 			for(const auto &ii : imageList_)
 			{
-				pImageInfoThread_->addImageInfoRequest(ii.filename_);
-				sentImageInfoRequests_++;
+				requestImageInfo(ii.filename_);
 			}
 
 			// Clear sensor widths
@@ -345,6 +350,7 @@ void Regard3DPictureSetDialog::removeSelectedItems( wxListCtrl *pListCtrl )
 		return;
 
 	std::vector<int> itemsToBeDeleted;
+	wxArrayString filenames;
 	int stateMask = wxLIST_STATE_SELECTED;
 	int itemCount = pListCtrl->GetItemCount();
 	for(int i = 0; i < itemCount; i++)
@@ -354,8 +360,12 @@ void Regard3DPictureSetDialog::removeSelectedItems( wxListCtrl *pListCtrl )
 		{
 			// Store items to be deleted in an array
 			itemsToBeDeleted.push_back(i);
+			filenames.Add(pListCtrl->GetItemText(i));
 		}
 	}
+
+	if(!confirmRemoval(filenames))
+		return;
 
 	// First, convert size_t to signed int to allow - 1 if list is empty
 	int itemsToBeDeletedSize = static_cast<int>(itemsToBeDeleted.size());
@@ -404,7 +414,9 @@ void Regard3DPictureSetDialog::addFileToImageList(const wxString &filename, bool
 #endif
 	}
 
-	if(fn.FileExists())
+	// Images of an existing picture set are listed even if the original is gone,
+	// the imported copy is used then
+	if(pImageInfo != NULL || fn.FileExists())
 	{
 		ImageInfo imageInfo;
 		imageInfo.filename_ = filename;
@@ -430,8 +442,7 @@ void Regard3DPictureSetDialog::addFileToImageList(const wxString &filename, bool
 		}
 		else
 		{
-			pImageInfoThread_->addImageInfoRequest(filename);
-			sentImageInfoRequests_++;
+			requestImageInfo(filename);
 		}
 		pImageListCtrl_->SetColumnWidth(0, wxLIST_AUTOSIZE);
 		pImageListCtrl_->SetColumnWidth(1, wxLIST_AUTOSIZE);
@@ -441,6 +452,65 @@ void Regard3DPictureSetDialog::addFileToImageList(const wxString &filename, bool
 		pImageListCtrl_->SetColumnWidth(5, wxLIST_AUTOSIZE);
 		pImageListCtrl_->SetColumnWidth(6, wxLIST_AUTOSIZE);
 	}
+}
+
+wxString Regard3DPictureSetDialog::getExistingFilename(const wxString &filename)
+{
+	R3DProject *pProject = R3DProject::getInstance();
+	if(pPictureSet_ != NULL && pProject != NULL)
+	{
+		for(const auto &ii : imageList_)
+		{
+			if(ii.filename_.IsSameAs(filename))
+			{
+				wxString existingFilename = pProject->getExistingImageFilename(*pPictureSet_, ii);
+				if(!existingFilename.IsEmpty())
+					return existingFilename;
+			}
+		}
+	}
+	return filename;
+}
+
+/**
+ * Saving the picture set deletes the imported copies of the removed images. If
+ * the original of an image is gone, that is the last copy, so ask first.
+ */
+bool Regard3DPictureSetDialog::confirmRemoval(const wxArrayString &filenames)
+{
+	const size_t maxListed = 10;
+	size_t count = 0;
+	wxString fileList;
+	for(size_t i = 0; i < filenames.GetCount(); i++)
+	{
+		// Differs only if the original is gone and there is an imported copy
+		if(getExistingFilename(filenames[i]).IsSameAs(filenames[i]))
+			continue;
+
+		count++;
+		if(count <= maxListed)
+			fileList.Append(filenames[i] + wxT("\n"));
+	}
+	if(count == 0)
+		return true;
+	if(count > maxListed)
+		fileList.Append(wxString::Format(wxT("... and %d more\n"), static_cast<int>(count - maxListed)));
+
+	return wxMessageBox(wxT("The original files of the following images were not found:\n\n")
+		+ fileList
+		+ wxT("\nThe copies in the project may be the last ones. They will be deleted ")
+		wxT("when you close this dialog with OK.\n\nRemove the images anyway?"),
+		wxT("Remove images"), wxYES_NO | wxNO_DEFAULT | wxICON_WARNING, this) == wxYES;
+}
+
+void Regard3DPictureSetDialog::requestImageInfo(const wxString &filename)
+{
+	wxString existingFilename = getExistingFilename(filename);
+	if(!existingFilename.IsSameAs(filename))
+		origFilenames_[existingFilename] = filename;
+
+	pImageInfoThread_->addImageInfoRequest(existingFilename);
+	sentImageInfoRequests_++;
 }
 
 void Regard3DPictureSetDialog::addDragAndDropFiles(const wxArrayString &filenames)
@@ -498,6 +568,12 @@ void Regard3DPictureSetDialog::checkForNewImageInfos()
 	while(pImageInfoThread_->getNewImageInfo(imageInfoFilename, imageInfo))
 	{
 		receivedImageInfos_++;
+
+		// Info read from an imported copy belongs to the original filename
+		std::map<wxString, wxString>::const_iterator origIter = origFilenames_.find(imageInfoFilename);
+		if(origIter != origFilenames_.end())
+			imageInfoFilename = origIter->second;
+
 		long itemCount = pImageListCtrl_->GetItemCount();
 		for(long i = 0; i < itemCount; i++)
 		{

@@ -214,13 +214,16 @@ bool R3DProject::ensureImageFilesArePresent()
 {
 	for(size_t i = 0; i < pictureSets_.size(); i++)
 	{
-		const ImageInfoVector &iiv = pictureSets_[i].getImageInfoVector();
+		// The original may be gone (moved, deleted, project opened on another
+		// computer), the copy in the project directory is sufficient
+		PictureSet &ps = pictureSets_[i];
+		const ImageInfoVector &iiv = ps.imageList_;
 		ImageInfoVector::const_iterator iter = iiv.begin();
 		while(iter != iiv.end())
 		{
 			const ImageInfo &ii = (*iter);
 
-			if(!wxFileName::FileExists(ii.filename_))
+			if(getExistingImageFilename(ps, ii).IsEmpty())
 			{
 				isValidProject_ = false;
 				return false;
@@ -374,34 +377,36 @@ int R3DProject::addPictureSet(R3DProject::PictureSet &ps)
 
 void R3DProject::updatePictureSet(R3DProject::PictureSet &ps, R3DProject::PictureSet *oldPS)
 {
-	wxString pictureSetPathRunning = wxString( oldPS->getBasePathname().c_str(), wxConvLibc)
-		+ wxString::Format(wxT("_%d"), oldPS->runningId_);
-	wxFileName psPath(projectPath_, wxT(""));
-	psPath.AppendDir(pictureSetPathRunning);
-	psPath.AppendDir(imagePath_);
-
-	ImageInfoVector &iiv = oldPS->imageList_;
-	for(size_t i = 0; i < iiv.size(); i++)
+	// Images whose original is gone stay imported: the copy in the project
+	// directory is the only one left and cannot be imported again
+	ImageInfoVector newImageList = ps.imageList_;
+	wxArrayString filesToKeep;
+	for(size_t i = 0; i < newImageList.size(); i++)
 	{
-		ImageInfo &ii = iiv[i];
-		// If the image was imported, remove it
-		if(ii.isImported_)
+		ImageInfo &ii = newImageList[i];
+		wxString importedFilename = getImportedImageFilename(*oldPS, ii);
+		if(!importedFilename.IsEmpty() && !wxFileName::FileExists(ii.filename_))
 		{
-			wxFileName imageFN(psPath.GetFullPath(), ii.importedFilename_);
-			wxRemoveFile(imageFN.GetFullPath());
+			filesToKeep.Add(importedFilename);
+		}
+		else
+		{
 			ii.isImported_ = false;
+			ii.importedFilename_.Clear();
 		}
 	}
 
-	oldPS->name_ =  ps.name_;
-	oldPS->imageList_ = ps.imageList_;
-	ImageInfoVector &iiv2 = oldPS->imageList_;
-	for(size_t i = 0; i < iiv2.size(); i++)
+	// Remove all other imported images
+	const ImageInfoVector &iiv = oldPS->imageList_;
+	for(size_t i = 0; i < iiv.size(); i++)
 	{
-		ImageInfo &ii = iiv2[i];
-		ii.isImported_ = false;
-		ii.importedFilename_.Clear();
+		wxString importedFilename = getImportedImageFilename(*oldPS, iiv[i]);
+		if(!importedFilename.IsEmpty() && filesToKeep.Index(importedFilename) == wxNOT_FOUND)
+			wxRemoveFile(importedFilename);
 	}
+
+	oldPS->name_ =  ps.name_;
+	oldPS->imageList_ = newImageList;
 }
 
 int R3DProject::clonePictureSet(R3DProject::PictureSet *pPictureSet)
@@ -413,17 +418,36 @@ int R3DProject::clonePictureSet(R3DProject::PictureSet *pPictureSet)
 
 	PictureSet ps(*pPictureSet);	// Copy all attributes
 	ps.computeMatches_.clear();		// Clear all compute matches objects (and derivatives)
+	ps.runningId_ = runningId;		// Determines the directory of the new picture set
+
 	ImageInfoVector &iiv = ps.imageList_;
 	for(size_t i = 0; i < iiv.size(); i++)
 	{
-		iiv[i].isImported_ = false;			// Clear isImported flag
-		iiv[i].importedFilename_.Clear();
+		ImageInfo &ii = iiv[i];
+		wxString sourceFilename;
+		if(!wxFileName::FileExists(ii.filename_))
+			sourceFilename = getImportedImageFilename(*pPictureSet, ii);
+
+		if(!sourceFilename.IsEmpty())
+		{
+			// The original is gone, so it cannot be imported later. Copy the
+			// imported image now, under the same name, so that the new picture
+			// set does not depend on the old one.
+			wxFileName imageFN(getImagePath(ps), ii.importedFilename_);
+			if((imageFN.DirExists() || imageFN.Mkdir(wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL))
+				&& wxCopyFile(sourceFilename, imageFN.GetFullPath()))
+				continue;		// Stays imported
+
+			ii.filename_ = sourceFilename;
+		}
+
+		ii.isImported_ = false;			// Clear isImported flag
+		ii.importedFilename_.Clear();
 	}
 
 	highestID_++;
 	ps.id_ = highestID_;
 	ps.parentId_ = 0;
-	ps.runningId_ = runningId;
 	pictureSets_.push_back(ps);
 
 	return highestID_;
@@ -1035,6 +1059,33 @@ bool R3DProject::getProjectPathsSrf(R3DProjectPaths &paths, R3DProject::Surface 
 	return true;
 }
 
+wxString R3DProject::getImagePath(PictureSet &ps)
+{
+	wxFileName imagePathFN(projectPath_, wxT(""));
+	imagePathFN.AppendDir(wxString(ps.getBasePathname().c_str(), wxConvLibc)
+		+ wxString::Format(wxT("_%d"), ps.runningId_));
+	imagePathFN.AppendDir(imagePath_);
+	return imagePathFN.GetPath(wxPATH_GET_VOLUME);
+}
+
+wxString R3DProject::getImportedImageFilename(PictureSet &ps, const ImageInfo &ii)
+{
+	if(ii.isImported_ && !ii.importedFilename_.IsEmpty())
+	{
+		wxFileName importedFN(getImagePath(ps), ii.importedFilename_);
+		if(importedFN.FileExists())
+			return importedFN.GetFullPath();
+	}
+	return wxEmptyString;
+}
+
+wxString R3DProject::getExistingImageFilename(PictureSet &ps, const ImageInfo &ii)
+{
+	if(wxFileName::FileExists(ii.filename_))
+		return ii.filename_;
+	return getImportedImageFilename(ps, ii);
+}
+
 bool R3DProject::importAllImages(const R3DProjectPaths &paths)
 {
 	R3DProject::PictureSet *pPictureSet = NULL;
@@ -1052,7 +1103,13 @@ bool R3DProject::importAllImages(const R3DProjectPaths &paths)
 		ImageInfo &ii = (*iter);
 
 		bool doImport = false;
-		if(!ii.isImported_)
+		if(!wxFileName::FileExists(ii.filename_))
+		{
+			// Nothing to import from, but an earlier import is good enough
+			if(getImportedImageFilename(*pPictureSet, ii).IsEmpty())
+				return false;
+		}
+		else if(!ii.isImported_)
 		{
 			doImport = true;
 		}
@@ -1557,7 +1614,21 @@ PreviewInfo R3DProject::prepareKeypointPreview(int computeMatchesId, const wxStr
 	previewInfo.type_ = PreviewInfo::PITKeypoints;
 	previewInfo.filename1_ = origFilename;
 
-	wxString importedFilename = getImportedFNFromOrigFN(iiv, origFilename);
+	// If the original is gone, show the imported image. The filename passed in
+	// can already be the imported one, when it comes from an earlier PreviewInfo.
+	wxString importedFilename;
+	for(size_t i = 0; i < iiv.size(); i++)
+	{
+		wxString existingFilename = getExistingImageFilename(*pPictureSet, iiv[i]);
+		if(iiv[i].filename_.IsSameAs(origFilename)
+			|| (!existingFilename.IsEmpty() && existingFilename.IsSameAs(origFilename)))
+		{
+			if(!existingFilename.IsEmpty())
+				previewInfo.filename1_ = existingFilename;
+			importedFilename = getImportedFNFromOrigFN(iiv, iiv[i].filename_);
+			break;
+		}
+	}
 	if(!importedFilename.IsEmpty())
 	{
 		wxFileName fn(importedFilename);
@@ -1594,8 +1665,8 @@ PreviewInfo R3DProject::prepareMatchesPreview(int computeMatchesId, size_t index
 	const ImageInfoVector &iiv = pPictureSet->imageList_;
 
 	previewInfo.type_ = PreviewInfo::PITMatches;
-	previewInfo.filename1_ = iiv[index1].filename_;
-	previewInfo.filename2_ = iiv[index2].filename_;
+	previewInfo.filename1_ = getExistingImageFilename(*pPictureSet, iiv[index1]);
+	previewInfo.filename2_ = getExistingImageFilename(*pPictureSet, iiv[index2]);
 	wxString impfilename1 = iiv[index1].importedFilename_;
 	wxString impfilename2 = iiv[index2].importedFilename_;
 	if(!impfilename1.IsEmpty())

@@ -29,6 +29,8 @@ class Regard3DPictureSetDlgDropTarget;
 #include "ImageInfo.h"
 #include "R3DProject.h"
 
+#include <map>
+
 class Regard3DPictureSetDialog: public Regard3DPictureSetDialogBase, public R3DImageUpdatesInterface
 {
 public:
@@ -66,6 +68,12 @@ protected:
 
 	void removeSelectedItems( wxListCtrl *pListCtrl );
 	void addFileToImageList(const wxString &filename, bool addToImageList, const ImageInfo *pImageInfo = NULL);
+	// The original image or, if it is gone, its imported copy
+	wxString getExistingFilename(const wxString &filename);
+	// Warns if the imported copies of the images are the last ones left.
+	// Returns false if the images should not be removed.
+	bool confirmRemoval(const wxArrayString &filenames);
+	void requestImageInfo(const wxString &filename);
 	void checkForNewImageInfos();
 	void checkForPreviewImage();
 
@@ -80,6 +88,7 @@ private:
 	int sentImageInfoRequests_, receivedImageInfos_;
 
 	ImageInfoVector imageList_;
+	std::map<wxString, wxString> origFilenames_;	// Imported copy -> original, for image info requests
 
 	wxMenu *pContextMenu_;
 	int rightClickedItem_;

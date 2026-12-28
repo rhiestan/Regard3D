@@ -538,6 +538,15 @@ public:
 	bool getProjectPathsDns(R3DProjectPaths &paths, Densification *pDensification);
 	bool getProjectPathsSrf(R3DProjectPaths &paths, Surface *pSurface);
 
+	// Directory in which the images of the picture set are imported
+	wxString getImagePath(PictureSet &ps);
+	// Full path of the copy of the image in the project directory, or an empty
+	// string if the image was not imported or the copy does not exist
+	wxString getImportedImageFilename(PictureSet &ps, const ImageInfo &ii);
+	// The original image if it exists, the imported copy otherwise. Empty if
+	// neither exists.
+	wxString getExistingImageFilename(PictureSet &ps, const ImageInfo &ii);
+
 	bool importAllImages(const R3DProjectPaths &paths);
 	bool writeImageListTXT(const R3DProjectPaths &paths);
 	bool writeSfmData(const R3DProjectPaths &paths, int cameraModel);

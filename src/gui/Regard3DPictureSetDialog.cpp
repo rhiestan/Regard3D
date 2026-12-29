@@ -133,28 +133,13 @@ void Regard3DPictureSetDialog::OnAddFilesButton( wxCommandEvent& event )
 
 	if(chooseFileDialog.ShowModal() == wxID_OK)
 	{
-		wxString directory = chooseFileDialog.GetDirectory();
+		// Not GetDirectory() and GetFilenames(): with wxFD_MULTIPLE, GetDirectory()
+		// returns an empty string in wxGTK 3.3.1 (wxWidgets #25976)
+		wxArrayString paths;
+		chooseFileDialog.GetPaths(paths);
 
-		wxArrayString filenames;
-		chooseFileDialog.GetFilenames(filenames);
-
-		for(size_t i = 0; i < filenames.GetCount(); i++)
-		{
-			// On some platforms/dialogs, GetFilenames() already returns full paths.
-			// Passing such a string as the "name" part to wxFileName(dir, name, format)
-			// triggers an assertion, so detect it and skip prepending the directory.
-			wxFileName fn(filenames[i], wxPATH_NATIVE);
-			bool containsPath = (fn.IsAbsolute(wxPATH_NATIVE)
-				|| fn.HasVolume()
-				|| fn.GetDirCount() > 0);
-
-			if(!containsPath)
-				fn.Assign(directory, filenames[i], wxPATH_NATIVE);
-
-			wxString filename = fn.GetFullPath();
-
-			addFileToImageList(filename, true);
-		}
+		for(size_t i = 0; i < paths.GetCount(); i++)
+			addFileToImageList(paths[i], true);
 	}
 }
 

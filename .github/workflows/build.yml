@@ -316,14 +316,15 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ env.VCPKG_ARCHIVES }}
-          key: vcpkg-${{ env.VCPKG_TRIPLET }}-gcc${{ env.GCC_VERSION }}-${{ env.VCPKG_BASELINE }}-${{ hashFiles('src/vcpkg.json', 'src/vcpkg-configuration.json', 'src/vcpkg-overlay-ports/**') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: vcpkg-${{ env.VCPKG_TRIPLET }}-gcc${{ env.GCC_VERSION }}-${{ env.VCPKG_BASELINE }}-${{ hashFiles('src/vcpkg.json', 'src/vcpkg-configuration.json', 'src/vcpkg-overlay-ports/**', 'src/vcpkg-overlay-ports-linux/**') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            vcpkg-${{ env.VCPKG_TRIPLET }}-gcc${{ env.GCC_VERSION }}-${{ env.VCPKG_BASELINE }}-${{ hashFiles('src/vcpkg.json', 'src/vcpkg-configuration.json', 'src/vcpkg-overlay-ports/**') }}-
+            vcpkg-${{ env.VCPKG_TRIPLET }}-gcc${{ env.GCC_VERSION }}-${{ env.VCPKG_BASELINE }}-${{ hashFiles('src/vcpkg.json', 'src/vcpkg-configuration.json', 'src/vcpkg-overlay-ports/**', 'src/vcpkg-overlay-ports-linux/**') }}-
             vcpkg-${{ env.VCPKG_TRIPLET }}-gcc${{ env.GCC_VERSION }}-${{ env.VCPKG_BASELINE }}-
             vcpkg-${{ env.VCPKG_TRIPLET }}-gcc${{ env.GCC_VERSION }}-
             vcpkg-${{ env.VCPKG_TRIPLET }}-
 
       # As in the Windows job: vcpkg's own pinned tools, not the runner's.
+      # vcpkg-overlay-ports-linux: ports patched for Linux only (see its README)
       - name: Install the vcpkg dependencies
         id: vcpkg-install
         env:
@@ -335,6 +336,7 @@ jobs:
           before=("$VCPKG_ARCHIVES"/*/*.zip)
           status=0
           "$VCPKG_ROOT/vcpkg" install --x-manifest-root=src \
+            --overlay-ports=src/vcpkg-overlay-ports-linux \
             --x-install-root="$VCPKG_INSTALLED" \
             --triplet="$VCPKG_TRIPLET" --clean-after-build --disable-metrics || status=$?
           after=("$VCPKG_ARCHIVES"/*/*.zip)

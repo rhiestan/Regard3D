@@ -1,0 +1,80 @@
+From ded7c61096a5491dd24276156ba16e3100f92a31 Mon Sep 17 00:00:00 2001
+From: Paul Cornett <paulcor@users.noreply.github.com>
+Date: Tue, 21 Oct 2025 00:39:07 -0700
+Subject: [PATCH] Fix wxDirPickerCtrl with GTK >= 3.20
+
+GtkFileChooserNative will not be used when wxDirDialog is used by
+wxDirPickerCtrl, so make sure values will be retrieved from
+GtkFileChooserDialog and not the unused "native" chooser.
+See #25901
+---
+ include/wx/gtk/dirdlg.h |  1 +
+ src/gtk/dirdlg.cpp      | 22 ++++++++++++++++++++++
+ 2 files changed, 23 insertions(+)
+
+diff --git a/include/wx/gtk/dirdlg.h b/include/wx/gtk/dirdlg.h
+index ef42fd69a1e4..6f27c1b9390b 100644
+--- a/include/wx/gtk/dirdlg.h
++++ b/include/wx/gtk/dirdlg.h
+@@ -45,6 +45,7 @@ class WXDLLIMPEXP_CORE wxDirDialog : public wxDirDialogBase
+ 
+     void GTKOnAccept();
+     void GTKOnCancel();
++    void GTKDropNative();
+ 
+ protected:
+     // override this from wxTLW since the native
+diff --git a/src/gtk/dirdlg.cpp b/src/gtk/dirdlg.cpp
+index 638e741ec7a0..ac3b70e83455 100644
+--- a/src/gtk/dirdlg.cpp
++++ b/src/gtk/dirdlg.cpp
+@@ -44,6 +44,15 @@ static void gtk_dirdialog_response_callback(GtkWidget * WXUNUSED(w),
+     else // GTK_RESPONSE_CANCEL or GTK_RESPONSE_NONE
+         dialog->GTKOnCancel();
+ }
++
++#if GTK_CHECK_VERSION(3,20,0)
++static void wx_dirdialog_show(GtkWidget*, wxDirDialog* win)
++{
++    // If m_widget is shown, then GtkFileChooserNative is not being used.
++    // This happens when using wxDirPickerCtrl, for example.
++    win->GTKDropNative();
++}
++#endif
+ }
+ 
+ //-----------------------------------------------------------------------------
+@@ -118,6 +127,7 @@ bool wxDirDialog::Create(wxWindow* parent,
+             gtk_parent,
+             GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER,
+             nullptr, nullptr));
++        g_signal_connect(m_widget, "show", G_CALLBACK(wx_dirdialog_show), this);
+     }
+     else
+ #endif
+@@ -201,6 +211,16 @@ void wxDirDialog::GTKOnCancel()
+     EndDialog(wxID_CANCEL);
+ }
+ 
++void wxDirDialog::GTKDropNative()
++{
++    if (m_fileChooser != (GtkFileChooser*)m_widget)
++    {
++        g_object_unref(m_fileChooser);
++        m_fileChooser = (GtkFileChooser*)m_widget;
++        g_object_ref(m_fileChooser);
++    }
++}
++
+ int wxDirDialog::ShowModal()
+ {
+     WX_HOOK_MODAL_DIALOG();
+@@ -252,6 +272,8 @@ void wxDirDialog::SetPath(const wxString& dir)
+     if (wxDirExists(dir))
+     {
+         gtk_file_chooser_set_current_folder(m_fileChooser, wxGTK_CONV_FN(dir));
++        if (m_fileChooser != (GtkFileChooser*)m_widget)
++            gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(m_widget), wxGTK_CONV_FN(dir));
+     }
+ }
+ 

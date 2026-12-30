@@ -2361,6 +2361,8 @@ void Regard3DMainFrame::updateProjectDetails()
 					params.Append(cameraModelString);
 					params.Append(wxT("/Matching method: "));
 					params.Append(R3DOpenMVGOptions::matcherName(omvg.nearestMatchingMethod_));
+					if(omvg.localContrast_ && R3DOpenMVGOptions::describerSupportsLocalContrast(omvg.describerMethod_))
+						params.Append(wxT("/Local contrast"));
 					if(omvg.mutual_)
 						params.Append(wxT("/Mutual"));
 					if(omvg.pairMode_ == R3DOpenMVGOptions::kPairModeVLAD)

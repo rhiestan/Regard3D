@@ -56,6 +56,7 @@ struct R3DOpenMVGMatchingParams
 	int describerMethod_;			// SIFT, SIFT_ANATOMY, AKAZE_FLOAT, AKAZE_MLDB, AKAZE_OPENCV, SIFT_OPENCV
 	int describerPreset_;			// NORMAL, HIGH, ULTRA
 	bool upright_;
+	bool localContrast_;			// Boost the local contrast first, SIFT only
 	int numThreads_;				// 0: let OpenMVG decide
 
 	// openMVG_main_PairGenerator

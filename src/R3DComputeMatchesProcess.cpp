@@ -221,6 +221,9 @@ bool R3DComputeMatchesProcess::buildCommandList(const R3DProjectPaths &paths)
 		cmd.Append(wxT(" -p "));
 		cmd.Append(R3DOpenMVGOptions::presetName(params.describerPreset_));
 		cmd.Append(params.upright_ ? wxT(" -u 1") : wxT(" -u 0"));
+		// Only when it is on: older versions stop at an option they don't know
+		if(params.localContrast_ && R3DOpenMVGOptions::describerSupportsLocalContrast(params.describerMethod_))
+			cmd.Append(wxT(" -c 1"));
 		if(params.numThreads_ > 0)
 			cmd.Append(wxString::Format(wxT(" -n %d"), params.numThreads_));
 	}

@@ -1141,9 +1141,10 @@ Regard3DComputeMatchesDialogBase::Regard3DComputeMatchesDialogBase( wxWindow* pa
 
 	fgSizerOMVGFeatures->Add( pOMVGNumThreadsTextCtrl_, 0, wxEXPAND | wxALL, 3 );
 
-	m_staticTextOMVG4 = new wxStaticText( sbSizerOMVGFeatures->GetStaticBox(), wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, 0 );
-	m_staticTextOMVG4->Wrap( -1 );
-	fgSizerOMVGFeatures->Add( m_staticTextOMVG4, 0, wxALIGN_CENTER_VERTICAL | wxALL, 3 );
+	pOMVGLocalContrastCheckBox_ = new wxCheckBox( sbSizerOMVGFeatures->GetStaticBox(), ID_OMVGLOCALCONTRASTCHECKBOX, wxT("Boost local contrast"), wxDefaultPosition, wxDefaultSize, 0 );
+	pOMVGLocalContrastCheckBox_->SetToolTip( wxT("Evens out the local contrast before the features are detected (Wallis filter). Finds many more features on smooth surfaces with little texture, but also amplifies image noise, and matching takes longer. Works best with the HIGH preset. Only available for SIFT.") );
+
+	fgSizerOMVGFeatures->Add( pOMVGLocalContrastCheckBox_, 0, wxEXPAND | wxALL, 3 );
 
 	pOMVGUprightCheckBox_ = new wxCheckBox( sbSizerOMVGFeatures->GetStaticBox(), ID_OMVGUPRIGHTCHECKBOX, wxT("Upright features"), wxDefaultPosition, wxDefaultSize, 0 );
 	pOMVGUprightCheckBox_->SetToolTip( wxT("Fix the feature orientation to \"up\" instead of estimating it per feature. Only for image sets that share the same up direction. There it is faster and the descriptors are more distinctive, but rotated images will no longer match.") );

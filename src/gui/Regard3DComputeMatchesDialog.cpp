@@ -319,6 +319,7 @@ void Regard3DComputeMatchesDialog::initializeOpenMVGPage()
 	setChoiceSelection(pOMVGDescriberMethodChoice_, p.describerMethod_);
 	setChoiceSelection(pOMVGDescriberPresetChoice_, p.describerPreset_);
 	pOMVGUprightCheckBox_->SetValue(p.upright_);
+	pOMVGLocalContrastCheckBox_->SetValue(p.localContrast_);
 	pOMVGNumThreadsTextCtrl_->SetValue(wxString::Format(wxT("%d"), p.numThreads_));
 
 	setChoiceSelection(pOMVGPairModeChoice_, p.pairMode_);
@@ -378,6 +379,7 @@ void Regard3DComputeMatchesDialog::updateOpenMVGDescriberDependencies()
 	const bool isOpenCV = R3DOpenMVGOptions::describerIsOpenCV(describer);
 	pOMVGDescriberPresetChoice_->Enable(!isOpenCV);
 	pOMVGUprightCheckBox_->Enable(!isOpenCV);
+	pOMVGLocalContrastCheckBox_->Enable(R3DOpenMVGOptions::describerSupportsLocalContrast(describer));
 	pOMVGNumThreadsTextCtrl_->Enable(!isOpenCV);
 }
 
@@ -431,6 +433,7 @@ bool Regard3DComputeMatchesDialog::readOpenMVGPage()
 	p.describerMethod_ = pOMVGDescriberMethodChoice_->GetCurrentSelection();
 	p.describerPreset_ = pOMVGDescriberPresetChoice_->GetCurrentSelection();
 	p.upright_ = pOMVGUprightCheckBox_->GetValue();
+	p.localContrast_ = pOMVGLocalContrastCheckBox_->GetValue();
 	if(!readNumericField(pOMVGNumThreadsTextCtrl_, wxT("Number of threads"), 0, 1024, value))
 		return false;
 	p.numThreads_ = static_cast<int>(value);

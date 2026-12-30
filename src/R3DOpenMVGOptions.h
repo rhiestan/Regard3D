@@ -120,6 +120,13 @@ namespace R3DOpenMVGOptions
 		return !describerIsBinary(index);
 	}
 
+	// --localContrast (openmvg-fast v0.1.4 and later) stops with an error for
+	// every describer other than SIFT
+	inline bool describerSupportsLocalContrast(int index)
+	{
+		return wxString(describerName(index)) == wxT("SIFT");
+	}
+
 	inline bool describerIsOpenCV(int index)
 	{
 		if(index < 0 || index >= static_cast<int>(kDescriberCount))

@@ -666,6 +666,7 @@ class Regard3DComputeMatchesDialogBase : public wxDialog
 			ID_OMVGDESCRIBERMETHODCHOICE,
 			ID_OMVGDESCRIBERPRESETCHOICE,
 			ID_OMVGNUMTHREADSTEXTCTRL,
+			ID_OMVGLOCALCONTRASTCHECKBOX,
 			ID_OMVGUPRIGHTCHECKBOX,
 			ID_OMVGPAIRMODECHOICE,
 			ID_OMVGCONTIGUOUSCOUNTTEXTCTRL,
@@ -711,7 +712,7 @@ class Regard3DComputeMatchesDialogBase : public wxDialog
 		wxChoice* pOMVGDescriberPresetChoice_;
 		wxStaticText* m_staticTextOMVG3;
 		wxTextCtrl* pOMVGNumThreadsTextCtrl_;
-		wxStaticText* m_staticTextOMVG4;
+		wxCheckBox* pOMVGLocalContrastCheckBox_;
 		wxCheckBox* pOMVGUprightCheckBox_;
 		wxStaticText* m_staticTextOMVG5;
 		wxChoice* pOMVGPairModeChoice_;

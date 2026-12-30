@@ -3,9 +3,9 @@
 #   Contents/MacOS/Regard3D          Regard3D (rpath @executable_path/../Frameworks)
 #   Contents/MacOS/{openmvg,poisson,mve,r3dmvs}/
 #                                    the external tools, where R3DExternalPrograms
-#                                    looks (next to the executable); each tool
-#                                    release brings the libomp.dylib its programs
-#                                    load from @executable_path
+#                                    looks (next to the executable), each with
+#                                    the libomp.dylib its programs load from
+#                                    their own directory
 #   Contents/Frameworks/libomp.dylib OpenMVG's OpenMP runtime, which Regard3D
 #                                    loads as @rpath/libomp.dylib
 #   Contents/Resources/              the icon, sensor_database.csv and
@@ -54,6 +54,15 @@ cp "$DEPS_DIR/dejavu/ttf/DejaVuSans.ttf" "$contents/Resources/"
 ext="$contents/MacOS"
 mkdir -p "$ext/openmvg" "$ext/poisson" "$ext/mve"
 cp -a "$DEPS_DIR"/openmvg/bin/. "$ext/openmvg/"
+# OpenMVG's programs look for libomp.dylib in ../lib (since v0.1.4, before
+# they did not use OpenMP on macOS): put it next to them instead
+cp -L "$DEPS_DIR/openmvg/lib/libomp.dylib" "$ext/openmvg/"
+chmod 755 "$ext/openmvg/libomp.dylib"
+for f in "$ext"/openmvg/*; do
+	if is_macho "$f" && rpaths "$f" | grep -qx '@loader_path/../lib'; then
+		install_name_tool -rpath '@loader_path/../lib' '@loader_path' "$f"
+	fi
+done
 # Only the two programs Regard3D runs (and the libraries shipped with
 # them), the others are large examples
 cp -a "$tools"/PoissonRecon/bin/{PoissonRecon,SurfaceTrimmer} "$ext/poisson/"

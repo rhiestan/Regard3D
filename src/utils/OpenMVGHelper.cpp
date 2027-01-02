@@ -23,6 +23,8 @@
 #include "OpenMVGExportToMVS.h"
 
 #include <memory>
+#include <fstream>
+#include <locale>
 #include <sstream>
 #include <cmath>
 #include <iterator>
@@ -57,6 +59,8 @@ using namespace svg;
 #include "openMVG/stl/indexed_sort.hpp"
 #include "openMVG/sfm/sfm_data.hpp"
 #include "openMVG/sfm/sfm_data_io.hpp"
+#include "openMVG/sfm/sfm_data_transform.hpp"
+#include "openMVG/geometry/Similarity3.hpp"
 #include "openMVG/sfm/pipelines/sfm_matches_provider.hpp"
 #endif
 #include "openMVG/system/loggerprogress.hpp"
@@ -2047,6 +2051,44 @@ void OpenMVGHelper::GetCameraPositions(const openMVG::sfm::SfM_Data &sfm_data, s
 	{
 		vec_camPosition.push_back(iterPose->second.center());
 	}
+}
+
+bool OpenMVGHelper::moveToLocalOrigin(openMVG::sfm::SfM_Data &sfm_data, const std::string &outDir, bool &moved)
+{
+	moved = false;
+
+	std::vector<Vec3> cameras;
+	GetCameraPositions(sfm_data, cameras);
+	if(cameras.empty())
+		return true;
+
+	Vec3 center(Vec3::Zero());
+	for(const Vec3 &camera : cameras)
+		center += camera;
+	center /= static_cast<double>(cameras.size());
+
+	// Without GPS, the origin is near the cameras; earth-centred coordinates
+	// are thousands of kilometers away from it
+	const double maxDistance = 1e5;
+	if(!(center.norm() > maxDistance))
+		return true;
+
+	// Whole numbers are easier to handle for whoever adds the offset again
+	const Vec3 origin(std::round(center(0)), std::round(center(1)), std::round(center(2)));
+
+	std::ofstream originFile(stlplus::create_filespec(outDir, "local_frame_origin", ".txt"));
+	originFile.imbue(std::locale::classic());
+	originFile << std::fixed << std::setprecision(8)
+		<< origin(0) << "\n" << origin(1) << "\n" << origin(2) << "\n";
+	originFile.close();
+	if(!originFile)
+		return false;
+
+	ApplySimilarity(openMVG::geometry::Similarity3(
+		openMVG::geometry::Pose3(Mat3::Identity(), origin), 1.0), sfm_data, true);
+	moved = true;
+
+	return true;
 }
 
 void OpenMVGHelper::calculateResiduals(const openMVG::sfm::SfM_Data &sfm_data, std::vector<float> &residuals)

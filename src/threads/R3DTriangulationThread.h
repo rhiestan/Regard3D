@@ -83,6 +83,7 @@ protected:
 #else
 	void prepareResultStrings(const openMVG::sfm::SfM_Data &sfm_Data,
 		size_t numImages, wxTimeSpan runTime);
+	bool moveToLocalOrigin(openMVG::sfm::SfM_Data &sfm_data, const std::string &outDir);
 #endif
 
 	void finishExternalTriangulation();
@@ -105,6 +106,7 @@ private:
 	// Set by setExternalResult: openMVG_main_SfM has already run
 	bool finishExternalOnly_;
 	wxTimeSpan externalRunTime_;
+	bool movedToLocalOrigin_;		// See OpenMVGHelper::moveToLocalOrigin
 
 	R3DProject *pProject_;
 	R3DProject::Triangulation *pTriangulation_;

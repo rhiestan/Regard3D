@@ -146,6 +146,7 @@ R3DTriangulationThread::R3DTriangulationThread()
 	, useGPSInfo_(false)
 	, triInitialization_(R3DProject::R3DTriangulationInitialization::R3DTI_MaxPair)
 	, finishExternalOnly_(false)
+	, movedToLocalOrigin_(false)
 	, isOK_(true)
 	, wasCancelled_(false)
 {
@@ -229,6 +230,20 @@ void R3DTriangulationThread::finishExternalTriangulation()
 		return;
 	}
 
+	if(!moveToLocalOrigin(sfm_data, sOutDir))
+		return;
+	if(movedToLocalOrigin_
+		&& (!openMVG::sfm::Save(sfm_data, paths_.relativeTriSfmDataFilename_,
+				openMVG::sfm::ESfM_Data(openMVG::sfm::ALL))
+			|| !openMVG::sfm::Save(sfm_data,
+				stlplus::create_filespec(sOutDir, "cloud_and_poses", ".ply"),
+				openMVG::sfm::ESfM_Data(openMVG::sfm::ALL))))
+	{
+		isOK_ = false;
+		errorMessage_ = wxT("Error while writing the reconstruction moved to the origin.");
+		return;
+	}
+
 	std::vector<openMVG::Vec3> vec_3dPoints, vec_tracksColor, vec_camPosition;
 	OpenMVGHelper::ColorizeTracks(sfm_data, vec_3dPoints, vec_tracksColor);
 	OpenMVGHelper::GetCameraPositions(sfm_data, vec_camPosition);
@@ -244,6 +259,23 @@ void R3DTriangulationThread::finishExternalTriangulation()
 	}
 
 	prepareResultStrings(sfm_data, sfm_data.GetViews().size(), externalRunTime_);
+}
+
+/**
+ * Keeps GPS reconstructions within the reach of 32 bit coordinates.
+ *
+ * Sets isOK_ and errorMessage_ when it returns false.
+ */
+bool R3DTriangulationThread::moveToLocalOrigin(openMVG::sfm::SfM_Data &sfm_data, const std::string &outDir)
+{
+	if(!OpenMVGHelper::moveToLocalOrigin(sfm_data, outDir, movedToLocalOrigin_))
+	{
+		isOK_ = false;
+		errorMessage_ = wxT("Error while writing local_frame_origin.txt.");
+		return false;
+	}
+
+	return true;
 }
 
 wxThread::ExitCode R3DTriangulationThread::Entry()
@@ -397,15 +429,18 @@ wxThread::ExitCode R3DTriangulationThread::Entry()
 						Generate_SfM_Report(sfmEngine.Get_SfM_Data(),
 							stlplus::create_filespec(sOutDir, "SfMReconstruction_Report.html"));
 
+						SfM_Data result(sfmEngine.Get_SfM_Data());
+						moveToLocalOrigin(result, sOutDir);
+
 						updateProgressBar(0.7f, wxT("Exporting results to disk"));
 
 						//-- Export to disk computed scene (data & visualizable results)
 						//std::cout << "...Export SfM_Data to disk." << std::endl;
-						Save(sfmEngine.Get_SfM_Data(),
+						Save(result,
 							stlplus::create_filespec(sOutDir, "sfm_data", ".bin"),
 							openMVG::sfm::ESfM_Data(openMVG::sfm::ALL));
 
-						Save(sfmEngine.Get_SfM_Data(),
+						Save(result,
 							stlplus::create_filespec(sOutDir, "cloud_and_poses", ".ply"),
 							openMVG::sfm::ESfM_Data(openMVG::sfm::ALL));
 
@@ -413,8 +448,8 @@ wxThread::ExitCode R3DTriangulationThread::Entry()
 
 						// Compute the scene structure color
 						std::vector<Vec3> vec_3dPoints, vec_tracksColor, vec_camPosition;
-						OpenMVGHelper::ColorizeTracks(sfmEngine.Get_SfM_Data(), vec_3dPoints, vec_tracksColor);
-						OpenMVGHelper::GetCameraPositions(sfmEngine.Get_SfM_Data(), vec_camPosition);
+						OpenMVGHelper::ColorizeTracks(result, vec_3dPoints, vec_tracksColor);
+						OpenMVGHelper::GetCameraPositions(result, vec_camPosition);
 
 						updateProgressBar(0.9f, wxT("Exporting model"));
 
@@ -427,7 +462,7 @@ wxThread::ExitCode R3DTriangulationThread::Entry()
 						}
 
 						wxTimeSpan runTime = wxDateTime::UNow() - beginTime;
-						prepareResultStrings(sfmEngine.Get_SfM_Data(),
+						prepareResultStrings(result,
 							sfm_data.GetViews().size(), runTime);
 					}
 					else
@@ -592,15 +627,18 @@ wxThread::ExitCode R3DTriangulationThread::Entry()
 							Generate_SfM_Report(sfmEngine.Get_SfM_Data(),
 								stlplus::create_filespec(sOutDir, "SfMReconstruction_Report.html"));
 
+							SfM_Data result(sfmEngine.Get_SfM_Data());
+							moveToLocalOrigin(result, sOutDir);
+
 							updateProgressBar(0.7f, wxT("Exporting results to disk"));
 
 							//-- Export to disk computed scene (data & visualizable results)
 							//std::cout << "...Export SfM_Data to disk." << std::endl;
-							Save(sfmEngine.Get_SfM_Data(),
+							Save(result,
 								stlplus::create_filespec(sOutDir, "sfm_data", ".bin"),
 								openMVG::sfm::ESfM_Data(openMVG::sfm::ALL));
 
-							Save(sfmEngine.Get_SfM_Data(),
+							Save(result,
 								stlplus::create_filespec(sOutDir, "cloud_and_poses", ".ply"),
 								openMVG::sfm::ESfM_Data(openMVG::sfm::ALL));
 
@@ -608,8 +646,8 @@ wxThread::ExitCode R3DTriangulationThread::Entry()
 
 							// Compute the scene structure color
 							std::vector<Vec3> vec_3dPoints, vec_tracksColor, vec_camPosition;
-							OpenMVGHelper::ColorizeTracks(sfmEngine.Get_SfM_Data(), vec_3dPoints, vec_tracksColor);
-							OpenMVGHelper::GetCameraPositions(sfmEngine.Get_SfM_Data(), vec_camPosition);
+							OpenMVGHelper::ColorizeTracks(result, vec_3dPoints, vec_tracksColor);
+							OpenMVGHelper::GetCameraPositions(result, vec_camPosition);
 
 							updateProgressBar(0.9f, wxT("Exporting model"));
 
@@ -622,7 +660,7 @@ wxThread::ExitCode R3DTriangulationThread::Entry()
 							}
 
 							wxTimeSpan runTime = wxDateTime::UNow() - beginTime;
-							prepareResultStrings(sfmEngine.Get_SfM_Data(),
+							prepareResultStrings(result,
 								sfm_data.GetViews().size(), runTime);
 						}
 						else
@@ -674,15 +712,18 @@ wxThread::ExitCode R3DTriangulationThread::Entry()
 							Generate_SfM_Report(sfmEngine.Get_SfM_Data(),
 								stlplus::create_filespec(sOutDir, "SfMReconstruction_Report.html"));
 
+							SfM_Data result(sfmEngine.Get_SfM_Data());
+							moveToLocalOrigin(result, sOutDir);
+
 							updateProgressBar(0.7f, wxT("Exporting results to disk"));
 
 							//-- Export to disk computed scene (data & visualizable results)
 							//std::cout << "...Export SfM_Data to disk." << std::endl;
-							Save(sfmEngine.Get_SfM_Data(),
+							Save(result,
 								stlplus::create_filespec(sOutDir, "sfm_data", ".bin"),
 								openMVG::sfm::ESfM_Data(openMVG::sfm::ALL));
 
-							Save(sfmEngine.Get_SfM_Data(),
+							Save(result,
 								stlplus::create_filespec(sOutDir, "cloud_and_poses", ".ply"),
 								openMVG::sfm::ESfM_Data(openMVG::sfm::ALL));
 
@@ -690,8 +731,8 @@ wxThread::ExitCode R3DTriangulationThread::Entry()
 
 							// Compute the scene structure color
 							std::vector<Vec3> vec_3dPoints, vec_tracksColor, vec_camPosition;
-							OpenMVGHelper::ColorizeTracks(sfmEngine.Get_SfM_Data(), vec_3dPoints, vec_tracksColor);
-							OpenMVGHelper::GetCameraPositions(sfmEngine.Get_SfM_Data(), vec_camPosition);
+							OpenMVGHelper::ColorizeTracks(result, vec_3dPoints, vec_tracksColor);
+							OpenMVGHelper::GetCameraPositions(result, vec_camPosition);
 
 							updateProgressBar(0.9f, wxT("Exporting model"));
 
@@ -704,7 +745,7 @@ wxThread::ExitCode R3DTriangulationThread::Entry()
 							}
 
 							wxTimeSpan runTime = wxDateTime::UNow() - beginTime;
-							prepareResultStrings(sfmEngine.Get_SfM_Data(),
+							prepareResultStrings(result,
 								sfm_data.GetViews().size(), runTime);
 						}
 						else
@@ -840,6 +881,12 @@ void R3DTriangulationThread::prepareResultStrings(const openMVG::sfm::SfM_Data &
 	resultStrings_.Add(wxT("Elapsed time"));
 	resultStrings_.Add(runTimeStr);
 	pTriangulation_->runningTime_ = runTimeStr;
+
+	if(movedToLocalOrigin_)
+	{
+		resultStrings_.Add(wxT("GPS coordinates"));
+		resultStrings_.Add(wxT("Moved to the origin, offset in local_frame_origin.txt"));
+	}
 }
 #endif
 

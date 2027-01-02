@@ -73,6 +73,22 @@ public:
 	static void ColorizeTracks(const openMVG::sfm::SfM_Data &sfm_data, std::vector<Vec3> &vec_3dPoints, std::vector<Vec3> &vec_tracksColor);
 	static void GetCameraPositions(const openMVG::sfm::SfM_Data &sfm_data, std::vector<Vec3> &vec_camPosition);
 
+	/**
+	 * Moves a reconstruction that is far away from the origin close to it.
+	 *
+	 * With "Use GPS info", OpenMVG reconstructs in earth-centred coordinates,
+	 * millions of meters from the origin. The tools run on the result store
+	 * coordinates as 32 bit floats, which only resolve half a meter there.
+	 * Only translates, so the scale and the orientation stay as they are. What
+	 * was subtracted is written to outDir/local_frame_origin.txt, in the
+	 * format of openMVG_main_ChangeLocalOrigin.
+	 *
+	 * @param moved Whether the scene was far away, and has been changed
+	 * @return false if local_frame_origin.txt could not be written; the scene
+	 * is unchanged then
+	 */
+	static bool moveToLocalOrigin(openMVG::sfm::SfM_Data &sfm_data, const std::string &outDir, bool &moved);
+
 	static void calculateResiduals(const openMVG::sfm::SfM_Data &sfm_data, std::vector<float> &residuals);
 
 	static void exportOldSfM_output(const R3DProjectPaths &paths);

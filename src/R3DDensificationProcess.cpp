@@ -482,6 +482,12 @@ bool R3DDensificationProcess::runDensificationProcess(R3DProject::Densification*
          outlierArgs += wxT(" --independent-texture 8");
       else if (pDensification->r3dmvsFloatingNoise_ == 2)
          outlierArgs += wxT(" --independent-support");
+      // So is the surface normal filter; only passed when it is on, because
+      // r3dmvs before v0.1.3 does not know the option
+      if (pDensification->r3dmvsNormalAgreement_ == 1)
+         outlierArgs += wxT(" --normal-agreement 30");
+      else if (pDensification->r3dmvsNormalAgreement_ == 2)
+         outlierArgs += wxT(" --normal-agreement 15");
 
       const wxString densityArg(pDensification->r3dmvsPointDensity_ == 1
          ? wxT(" --voxel-factor 2") : wxT(""));

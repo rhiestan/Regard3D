@@ -1933,6 +1933,7 @@ BEGIN_EVENT_TABLE( Regard3DDensificationDialogBase, wxDialog )
 	EVT_CHOICE( ID_R3DMVSPRESETCHOICE, Regard3DDensificationDialogBase::_wxFB_OnR3DMVSPresetChoice )
 	EVT_CHOICE( ID_R3DMVSOUTLIERFILTERCHOICE, Regard3DDensificationDialogBase::_wxFB_OnR3DMVSOutlierFilterChoice )
 	EVT_CHOICE( ID_R3DMVSFLOATINGNOISECHOICE, Regard3DDensificationDialogBase::_wxFB_OnR3DMVSFloatingNoiseChoice )
+	EVT_CHOICE( ID_R3DMVSNORMALAGREEMENTCHOICE, Regard3DDensificationDialogBase::_wxFB_OnR3DMVSNormalAgreementChoice )
 	EVT_CHOICE( ID_R3DMVSPOINTDENSITYCHOICE, Regard3DDensificationDialogBase::_wxFB_OnR3DMVSPointDensityChoice )
 	EVT_CHECKBOX( ID_USECMVSCHECKBOX, Regard3DDensificationDialogBase::_wxFB_OnUseCMVSCheckBox )
 	EVT_COMMAND_SCROLL( ID_PMVSLEVELSLIDER, Regard3DDensificationDialogBase::_wxFB_OnPMVSLevelSliderScroll )
@@ -1973,7 +1974,7 @@ Regard3DDensificationDialogBase::Regard3DDensificationDialogBase( wxWindow* pare
 	sbSizerR3DMVS = new wxStaticBoxSizer( new wxStaticBox( pR3DMVSReconParamsPanel_, wxID_ANY, wxT("Parameters for R3DMVS dense reconstruction") ), wxVERTICAL );
 
 	wxFlexGridSizer* fgSizerR3DMVS;
-	fgSizerR3DMVS = new wxFlexGridSizer( 4, 2, 0, 0 );
+	fgSizerR3DMVS = new wxFlexGridSizer( 5, 2, 0, 0 );
 	fgSizerR3DMVS->AddGrowableCol( 1 );
 	fgSizerR3DMVS->SetFlexibleDirection( wxHORIZONTAL );
 	fgSizerR3DMVS->SetNonFlexibleGrowMode( wxFLEX_GROWMODE_SPECIFIED );
@@ -2013,6 +2014,18 @@ Regard3DDensificationDialogBase::Regard3DDensificationDialogBase( wxWindow* pare
 	pR3DMVSFloatingNoiseChoice_->SetToolTip( wxT("Removes floating noise around the object in small or dim captures. Moderate: points on plain, textureless surfaces are kept only if more than their own image pair confirms them (--independent-texture 8). Strong: this applies to all points (--independent-support). Leaves more holes on plain surfaces such as walls and floors. Not recommended for large scenes.") );
 
 	fgSizerR3DMVS->Add( pR3DMVSFloatingNoiseChoice_, 0, wxALIGN_CENTER_VERTICAL|wxALL, 3 );
+
+	m_staticTextR3DMVS5 = new wxStaticText( sbSizerR3DMVS->GetStaticBox(), wxID_ANY, wxT("Surface normal filter:"), wxDefaultPosition, wxDefaultSize, 0 );
+	m_staticTextR3DMVS5->Wrap( -1 );
+	fgSizerR3DMVS->Add( m_staticTextR3DMVS5, 0, wxALIGN_CENTER_VERTICAL|wxALL, 3 );
+
+	wxString pR3DMVSNormalAgreementChoice_Choices[] = { wxT("Off"), wxT("Moderate"), wxT("Strict") };
+	int pR3DMVSNormalAgreementChoice_NChoices = sizeof( pR3DMVSNormalAgreementChoice_Choices ) / sizeof( wxString );
+	pR3DMVSNormalAgreementChoice_ = new wxChoice( sbSizerR3DMVS->GetStaticBox(), ID_R3DMVSNORMALAGREEMENTCHOICE, wxDefaultPosition, wxDefaultSize, pR3DMVSNormalAgreementChoice_NChoices, pR3DMVSNormalAgreementChoice_Choices, 0 );
+	pR3DMVSNormalAgreementChoice_->SetSelection( 0 );
+	pR3DMVSNormalAgreementChoice_->SetToolTip( wxT("Gives smoother, cleaner surfaces, especially on small objects: depths from different images support each other only if their surfaces also face the same way. Moderate: surface normals within 30 degrees (--normal-agreement 30). Strict: within 15 degrees (--normal-agreement 15). The cloud gets sparser. Does not remove floating noise, use the floating noise filter for that.") );
+
+	fgSizerR3DMVS->Add( pR3DMVSNormalAgreementChoice_, 0, wxALIGN_CENTER_VERTICAL|wxALL, 3 );
 
 	m_staticTextR3DMVS3 = new wxStaticText( sbSizerR3DMVS->GetStaticBox(), wxID_ANY, wxT("Point density:"), wxDefaultPosition, wxDefaultSize, 0 );
 	m_staticTextR3DMVS3->Wrap( -1 );

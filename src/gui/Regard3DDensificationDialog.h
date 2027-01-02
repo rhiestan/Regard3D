@@ -42,6 +42,7 @@ protected:
 	virtual void OnR3DMVSPresetChoice( wxCommandEvent& event );
 	virtual void OnR3DMVSOutlierFilterChoice( wxCommandEvent& event );
 	virtual void OnR3DMVSFloatingNoiseChoice( wxCommandEvent& event );
+	virtual void OnR3DMVSNormalAgreementChoice( wxCommandEvent& event );
 	virtual void OnR3DMVSPointDensityChoice( wxCommandEvent& event );
 	virtual void OnUseCMVSCheckBox( wxCommandEvent& event );
 	virtual void OnPMVSLevelSliderScroll( wxScrollEvent& event );

@@ -354,6 +354,9 @@ public:
 		// Floating noise filter (R3DMVS D58): 0 off, 1 moderate
 		// (--independent-texture 8), 2 strong (--independent-support)
 		int r3dmvsFloatingNoise_;
+		// Surface normal filter: 0 off, 1 moderate (--normal-agreement 30),
+		// 2 strict (--normal-agreement 15)
+		int r3dmvsNormalAgreement_;
 		// 0 full (--voxel-factor 1), 1 reduced (--voxel-factor 2)
 		int r3dmvsPointDensity_;
 		wxString finalDenseModelName_;

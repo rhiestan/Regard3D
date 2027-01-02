@@ -97,6 +97,7 @@ void Regard3DDensificationDialog::getResults(R3DProject::Densification *pDensifi
 	pDensification->r3dmvsPreset_ = pR3DMVSPresetChoice_->GetSelection();
 	pDensification->r3dmvsOutlierFilter_ = pR3DMVSOutlierFilterChoice_->GetSelection();
 	pDensification->r3dmvsFloatingNoise_ = pR3DMVSFloatingNoiseChoice_->GetSelection();
+	pDensification->r3dmvsNormalAgreement_ = pR3DMVSNormalAgreementChoice_->GetSelection();
 	pDensification->r3dmvsPointDensity_ = pR3DMVSPointDensityChoice_->GetSelection();
 }
 
@@ -202,6 +203,11 @@ void Regard3DDensificationDialog::OnR3DMVSOutlierFilterChoice( wxCommandEvent& e
 }
 
 void Regard3DDensificationDialog::OnR3DMVSFloatingNoiseChoice( wxCommandEvent& event )
+{
+	updateR3DMVSInfoText();
+}
+
+void Regard3DDensificationDialog::OnR3DMVSNormalAgreementChoice( wxCommandEvent& event )
 {
 	updateR3DMVSInfoText();
 }
@@ -323,6 +329,14 @@ void Regard3DDensificationDialog::updateR3DMVSInfoText()
 			wxT("surfaces. Removes more of the floating noise, at the cost of a less complete cloud. ")
 			wxT("Not recommended for large scenes.")
 	};
+	static const wxChar *normalAgreementTexts[] = {
+		wxT(""),
+		wxT(" Moderate surface normal filter: smoother, cleaner surfaces. Removes points whose surface ")
+			wxT("direction differs by more than 30 degrees between the images. The cloud gets sparser, ")
+			wxT("in some scenes considerably."),
+		wxT(" Strict surface normal filter: as Moderate, but with a limit of 15 degrees. ")
+			wxT("Even smoother surfaces, but an even sparser cloud.")
+	};
 	static const wxChar *densityTexts[] = {
 		wxT(""),
 		wxT(" Reduced density: 2.5 to 4 times fewer points, well suited for meshing.")
@@ -337,6 +351,9 @@ void Regard3DDensificationDialog::updateR3DMVSInfoText()
 	int floatingNoise = pR3DMVSFloatingNoiseChoice_->GetSelection();
 	if(floatingNoise < 0 || floatingNoise > 2)
 		floatingNoise = 0;
+	int normalAgreement = pR3DMVSNormalAgreementChoice_->GetSelection();
+	if(normalAgreement < 0 || normalAgreement > 2)
+		normalAgreement = 0;
 	int density = pR3DMVSPointDensityChoice_->GetSelection();
 	if(density < 0 || density > 1)
 		density = 0;
@@ -347,12 +364,23 @@ void Regard3DDensificationDialog::updateR3DMVSInfoText()
 	if(quality == 0)
 		text += wxT(" (Fast has no refinement step, so unconfirmed depths are kept.)");
 	text += floatingNoiseTexts[floatingNoise];
+	text += normalAgreementTexts[normalAgreement];
 	text += densityTexts[density];
 
 	pR3DMVSInfoText_->SetLabel(text);
-	pR3DMVSInfoText_->Wrap(420);
+	pR3DMVSInfoText_->Wrap(500);
 	pR3DMVSReconParamsPanel_->Layout();
 	pR3DMVSReconParamsPanel_->GetSizer()->SetSizeHints(pR3DMVSReconParamsPanel_);
+
+	// Make the dialog larger if the text needs it, but never smaller again:
+	// that would move the choices around while they are being changed
+	pDensificationMethodChoicebook_->InvalidateBestSize();
+	InvalidateBestSize();
+	wxSize newSize(GetBestSize());
+	newSize.IncTo(GetSize());
+	if(newSize != GetSize())
+		SetSize(newSize);
+	Layout();
 }
 
 void Regard3DDensificationDialog::updatePMVSLevelText()

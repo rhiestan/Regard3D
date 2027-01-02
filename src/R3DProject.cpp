@@ -1888,7 +1888,7 @@ R3DProject::Densification::Densification()
 	colmapFilter_(true), colmapMaxReprojError_(2.0f), colmapUseCuda_(true),
 	openMVSResolutionLevel_(1), openMVSNumberViews_(5), openMVSNumberViewsFuse_(2),
 	r3dmvsPreset_(1), r3dmvsOutlierFilter_(0), r3dmvsFloatingNoise_(0),
-	r3dmvsPointDensity_(0)
+	r3dmvsNormalAgreement_(0), r3dmvsPointDensity_(0)
 {
 }
 
@@ -1932,6 +1932,7 @@ R3DProject::Densification &R3DProject::Densification::copy(const R3DProject::Den
 	r3dmvsPreset_ = o.r3dmvsPreset_;
 	r3dmvsOutlierFilter_ = o.r3dmvsOutlierFilter_;
 	r3dmvsFloatingNoise_ = o.r3dmvsFloatingNoise_;
+	r3dmvsNormalAgreement_ = o.r3dmvsNormalAgreement_;
 	r3dmvsPointDensity_ = o.r3dmvsPointDensity_;
 	finalDenseModelName_ = o.finalDenseModelName_;
 	runningTime_ = o.runningTime_;
@@ -2158,13 +2159,17 @@ void R3DProject::Densification::serialize(Archive & ar, const unsigned int versi
 	{
 		ar & boost::serialization::make_nvp("r3dmvsFloatingNoise", r3dmvsFloatingNoise_);
 	}
+	if(version > 7)
+	{
+		ar & boost::serialization::make_nvp("r3dmvsNormalAgreement", r3dmvsNormalAgreement_);
+	}
 	ar & boost::serialization::make_nvp("finalDenseModelName", finalDenseModelName_);
 	ar & boost::serialization::make_nvp("runningTime", runningTime_);
 	ar & boost::serialization::make_nvp("state", state_);
 	ar & boost::serialization::make_nvp("orientation", orientation_);
 	ar & boost::serialization::make_nvp("Surfaces", surfaces_);
 }
-BOOST_CLASS_VERSION(R3DProject::Densification, 7)
+BOOST_CLASS_VERSION(R3DProject::Densification, 8)
 
 // Serialize Triangulation class
 template<class Archive>
